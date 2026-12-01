@@ -1,0 +1,501 @@
+{
+  "file": "/Users/maiaarrais/Documents/Codex/2026-11-24/remembering-the-file-version-save-and/outputs/Tiny_Cafe/01_Scenes/Tiny_Cafe_Scene_v006.blend",
+  "collections": {
+    "00_References": [
+      {
+        "name": "REF_Storyboard",
+        "type": "EMPTY",
+        "parent": null
+      }
+    ],
+    "01_Architecture": [
+      {
+        "name": "GEO_Side_Return_L",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Side_Return_R",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Top_Beam",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Back_Wall_Assembly",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Floor",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Timber_Column_Assembly_01",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Timber_Column_Assembly_02",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Door_Frame",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Door",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Doormat",
+        "type": "MESH",
+        "parent": null
+      }
+    ],
+    "02_Seating": [
+      {
+        "name": "GEO_Nook_Table",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Chair_L",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Chair_R",
+        "type": "MESH",
+        "parent": null
+      }
+    ],
+    "03_Coffee_Station": [
+      {
+        "name": "GEO_Menu_Board",
+        "type": "MESH",
+        "parent": "GEO_Wall_Shelf_Assembly"
+      },
+      {
+        "name": "TXT_Menu_Title",
+        "type": "FONT",
+        "parent": "GEO_Menu_Board"
+      },
+      {
+        "name": "TXT_Menu_Items",
+        "type": "FONT",
+        "parent": "GEO_Menu_Board"
+      },
+      {
+        "name": "GEO_Back_Counter",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Espresso_Machine",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Machine_Cup_00",
+        "type": "MESH",
+        "parent": "GEO_Espresso_Machine"
+      },
+      {
+        "name": "GEO_Machine_Cup_01",
+        "type": "MESH",
+        "parent": "GEO_Espresso_Machine"
+      },
+      {
+        "name": "GEO_Machine_Cup_02",
+        "type": "MESH",
+        "parent": "GEO_Espresso_Machine"
+      },
+      {
+        "name": "GEO_Stacked_Cup_00",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Stacked_Cup_01",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Stacked_Cup_02",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Stacked_Cup_03",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Stacked_Cup_04",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Canister_01",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Canister_02",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Wall_Shelf_Assembly",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Shelf_Jar_00",
+        "type": "MESH",
+        "parent": "GEO_Wall_Shelf_Assembly"
+      },
+      {
+        "name": "GEO_Shelf_Jar_01",
+        "type": "MESH",
+        "parent": "GEO_Wall_Shelf_Assembly"
+      },
+      {
+        "name": "GEO_Shelf_Jar_02",
+        "type": "MESH",
+        "parent": "GEO_Wall_Shelf_Assembly"
+      }
+    ],
+    "04_Plants": [
+      {
+        "name": "GEO_Floor_Plant",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Table_Plant",
+        "type": "MESH",
+        "parent": "GEO_Nook_Table"
+      },
+      {
+        "name": "GEO_Trailing_Plant",
+        "type": "MESH",
+        "parent": "GEO_Wall_Shelf_Assembly"
+      }
+    ],
+    "05_Interaction_Props": [
+      {
+        "name": "GEO_Coffee_Surface",
+        "type": "MESH",
+        "parent": "GEO_Mug"
+      },
+      {
+        "name": "GEO_Front_Counter",
+        "type": "MESH",
+        "parent": null
+      },
+      {
+        "name": "GEO_Mug",
+        "type": "MESH",
+        "parent": null
+      }
+    ],
+    "06_Camera_Lighting": [
+      {
+        "name": "CAM_Cafe_Main",
+        "type": "CAMERA",
+        "parent": null
+      },
+      {
+        "name": "LGT_Key",
+        "type": "LIGHT",
+        "parent": null
+      },
+      {
+        "name": "LGT_Fill",
+        "type": "LIGHT",
+        "parent": null
+      },
+      {
+        "name": "CAM_Cafe_Three_Quarter",
+        "type": "CAMERA",
+        "parent": null
+      }
+    ],
+    "07_Character_Placement": []
+  },
+  "items": [
+    {
+      "item": "GEO_Back_Wall_Assembly",
+      "original_parts": 50,
+      "vertices": 4800,
+      "faces": 4900,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Floor",
+      "original_parts": 100,
+      "vertices": 9600,
+      "faces": 9800,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Timber_Column_Assembly_01",
+      "original_parts": 2,
+      "vertices": 192,
+      "faces": 196,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Timber_Column_Assembly_02",
+      "original_parts": 2,
+      "vertices": 192,
+      "faces": 196,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Door_Frame",
+      "original_parts": 3,
+      "vertices": 288,
+      "faces": 294,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Door",
+      "original_parts": 6,
+      "vertices": 850,
+      "faces": 850,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Doormat",
+      "original_parts": 13,
+      "vertices": 1248,
+      "faces": 1274,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Nook_Table",
+      "original_parts": 3,
+      "vertices": 576,
+      "faces": 534,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Chair_L",
+      "original_parts": 7,
+      "vertices": 1082,
+      "faces": 1036,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Chair_R",
+      "original_parts": 7,
+      "vertices": 1082,
+      "faces": 1036,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Back_Counter",
+      "original_parts": 20,
+      "vertices": 3564,
+      "faces": 3532,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Espresso_Machine",
+      "original_parts": 31,
+      "vertices": 4932,
+      "faces": 4730,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Machine_Cup_00",
+      "original_parts": 2,
+      "vertices": 608,
+      "faces": 577,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Machine_Cup_01",
+      "original_parts": 2,
+      "vertices": 608,
+      "faces": 577,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Machine_Cup_02",
+      "original_parts": 2,
+      "vertices": 608,
+      "faces": 577,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Stacked_Cup_00",
+      "original_parts": 2,
+      "vertices": 608,
+      "faces": 577,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Stacked_Cup_01",
+      "original_parts": 2,
+      "vertices": 608,
+      "faces": 577,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Stacked_Cup_02",
+      "original_parts": 2,
+      "vertices": 608,
+      "faces": 577,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Stacked_Cup_03",
+      "original_parts": 2,
+      "vertices": 608,
+      "faces": 577,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Stacked_Cup_04",
+      "original_parts": 2,
+      "vertices": 608,
+      "faces": 577,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Canister_01",
+      "original_parts": 2,
+      "vertices": 768,
+      "faces": 676,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Canister_02",
+      "original_parts": 2,
+      "vertices": 768,
+      "faces": 676,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Wall_Shelf_Assembly",
+      "original_parts": 3,
+      "vertices": 596,
+      "faces": 578,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Shelf_Jar_00",
+      "original_parts": 2,
+      "vertices": 768,
+      "faces": 676,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Shelf_Jar_01",
+      "original_parts": 2,
+      "vertices": 768,
+      "faces": 676,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Shelf_Jar_02",
+      "original_parts": 2,
+      "vertices": 768,
+      "faces": 676,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Floor_Plant",
+      "original_parts": 27,
+      "vertices": 3744,
+      "faces": 3508,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Table_Plant",
+      "original_parts": 9,
+      "vertices": 1768,
+      "faces": 1656,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Trailing_Plant",
+      "original_parts": 24,
+      "vertices": 3402,
+      "faces": 3244,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Front_Counter",
+      "original_parts": 21,
+      "vertices": 2016,
+      "faces": 2058,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    },
+    {
+      "item": "GEO_Mug",
+      "original_parts": 2,
+      "vertices": 1600,
+      "faces": 1538,
+      "max_position_error": 0.0,
+      "materials_preserved": true
+    }
+  ],
+  "character_imported": false,
+  "grease_pencil": false,
+  "cup_material": {
+    "material": "MAT_Mug_Terracotta",
+    "matches": "GEO_Mug",
+    "objects": [
+      "GEO_Machine_Cup_00",
+      "GEO_Machine_Cup_01",
+      "GEO_Machine_Cup_02",
+      "GEO_Stacked_Cup_00",
+      "GEO_Stacked_Cup_01",
+      "GEO_Stacked_Cup_02",
+      "GEO_Stacked_Cup_03",
+      "GEO_Stacked_Cup_04"
+    ]
+  }
+}

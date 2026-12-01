@@ -1,0 +1,50 @@
+{
+  "type": "client",
+  "name": "confirm_customer_choice",
+  "description": "Update the order ticket only after the AI customer explicitly confirms a detail aloud. Pass a complete current snapshot and the confirming customer words.",
+  "expects_response": true,
+  "response_timeout_secs": 10,
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "drink": {
+        "type": "string",
+        "enum": [
+          "",
+          "latte",
+          "drip"
+        ],
+        "description": "Only the customer-confirmed drink; empty if none."
+      },
+      "size": {
+        "type": "string",
+        "enum": [
+          "",
+          "small",
+          "medium",
+          "large"
+        ],
+        "description": "Only the size confirmed for the current drink. Empty while unknown."
+      },
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "open",
+          "accepted",
+          "waiting",
+          "left"
+        ]
+      },
+      "evidence": {
+        "type": "string",
+        "description": "The exact words the customer spoke to confirm this snapshot."
+      }
+    },
+    "required": [
+      "drink",
+      "size",
+      "outcome",
+      "evidence"
+    ]
+  }
+}
