@@ -4,7 +4,7 @@
 
 The café source converted successfully through Unity 6000.6.11f1 and was visually checked in Play mode. The scene's imported-model reference was repaired and saved. ElevenAgents v0.1.0 is installed and the bridge compiles in the editor. Customer position and camera direction were corrected. The current open-front café model leaves the customer side visually sparse.
 
-No ElevenLabs agent ID is configured, no live speech exchange has been tested, and no generative printer WAV has been produced. The spoken-exchange milestone and full course architecture/media requirement remain unverified. Earlier licensing/import blockers applied to the initial scaffold session and are now resolved for the open editor.
+The supplied ElevenLabs agent ID is configured and appears in Play mode. Its dashboard prompt and client tool configuration have not been inspected; no live speech exchange has been tested, and no generative printer WAV has been produced. The spoken-exchange milestone and full course architecture/media requirement remain unverified. Earlier licensing/import blockers applied to the initial scaffold session and are now resolved for the open editor.
 
 ## Generative components
 

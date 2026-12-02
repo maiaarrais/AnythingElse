@@ -6,9 +6,11 @@
   "unity_editor_import": "Passed: Blender-to-FBX conversion completed in Unity 6000.6.11f1; imported model rendered in Play mode",
   "blender_headless_export": "Failed: Metal GPU initialization crash",
   "sdk_branch_compile": "Passed in live Unity 6000.6.11f1 with installed ElevenAgents v0.1.0",
-  "spoken_exchange": "Pending configured agent ID; no live microphone conversation tested",
+  "spoken_exchange": "Agent ID saved and visually verified in Play mode. Connection and spoken exchange not tested: UI automation could not activate Start voice.",
   "remote_repository": "Both local copies point to https://github.com/maiaarrais/AnythingElse.git; changes have not been pushed by this agent",
   "generated_audio": "Not produced",
   "unity_play_mode": "Checked imported environment, placeholder customer, ticket and voice UI; camera/customer orientation corrected",
-  "active_project_path": "/Users/maiaarrais/GitHub/AnythingElse/AnythingElse"
+  "active_project_path": "/Users/maiaarrais/GitHub/AnythingElse",
+  "configured_agent_id": "agent_6501m7vj3ccbfnxa8wyvkvpvw0b5",
+  "repository_layout": "Consolidated to a single top-level Unity/Git project; former nested folder removed; newer history and all project files preserved."
 }

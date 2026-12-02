@@ -9,7 +9,7 @@ namespace AnythingElse
         public AudioSource customerVoice;
         public Camera baristaCamera;
         public bool showDevelopmentChecks;
-        string agentId = "";
+        [SerializeField] private string agentId = "agent_6501m7vj3ccbfnxa8wyvkvpvw0b5";
         Vector2 transcriptScroll;
         void Start()
         {
