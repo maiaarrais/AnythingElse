@@ -2,7 +2,9 @@
 
 ## Current status
 
-Repository scaffold, editable encounter scene, copied Blender café and character assets, validated ticket state, gated ElevenAgents bridge and agent tool definition are implemented. Unity Play mode, model conversion, and live conversation have not been verified because the editor licensing connection failed in this environment. No ElevenLabs agent has been configured or changed. No generative printer WAV has been produced. The spoken-exchange milestone and the full course media/architecture requirement remain unverified.
+The café source converted successfully through Unity 6000.6.11f1 and was visually checked in Play mode. The scene's imported-model reference was repaired and saved. ElevenAgents v0.1.0 is installed and the bridge compiles in the editor. Customer position and camera direction were corrected. The current open-front café model leaves the customer side visually sparse.
+
+No ElevenLabs agent ID is configured, no live speech exchange has been tested, and no generative printer WAV has been produced. The spoken-exchange milestone and full course architecture/media requirement remain unverified. Earlier licensing/import blockers applied to the initial scaffold session and are now resolved for the open editor.
 
 ## Generative components
 

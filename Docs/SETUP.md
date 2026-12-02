@@ -1,7 +1,7 @@
 # Open the project
 
 1. In Unity Hub choose **Add → Add project from disk**, then select this repository folder (the folder containing Assets, Packages, and ProjectSettings).
-2. The starter is set to the installed editor **6000.0.48f1**. Let Unity finish importing the assets. Open `Assets/Scenes/CafeEncounter.unity` and press Play.
+2. The active project uses **6000.6.11f1**. ElevenAgents v0.1.0 is installed and its desktop bridge is enabled. Let Unity finish importing the assets. Open `Assets/Scenes/CafeEncounter.unity` and press Play.
 3. The café source is already inside `Assets/Art/TinyCafe`. Unity's `.blend` importer invokes the locally installed Blender to convert the model. Use **Anything Else → Attach imported café** if the reference needs repairing. Blender material nodes and Grease Pencil are not portable; inspect imported materials and geometry in Unity.
 4. The character FBX is in `Assets/Art/Characters`. It is a reusable asset, not the speaking customer in this first encounter. The customer is a capsule across the counter.
 
@@ -9,7 +9,7 @@ The first-person camera is fixed behind the counter. The ticket, voice controls 
 
 ## Import troubleshooting
 
-This session could copy the source files but could not complete the Unity importer: the editor's licensing IPC connection timed out. A Blender background launch also crashed while checking Metal GPU support. These are unresolved environment blockers, not successful import tests. Check the Unity Console after opening locally.
+The initial scaffold session could not start the editor. This was resolved after opening the moved project in Unity 6000.6.11f1: Blender-to-FBX conversion completed and the café rendered in Play mode. Its model reference has been repaired and saved.
 
 If the `.blend` importer fails, open the copy of the café in Blender and run `Tools/export_cafe.py` from Blender's Python console (set SOURCE and OUTPUT if using another directory). The script exports static evaluated meshes with materials to `Assets/Art/TinyCafe/TinyCafe.fbx`. It writes a separate FBX, without saving changes into the `.blend`. In Unity, drag that FBX onto the scene root's **Cafe Prefab** field, replacing the `.blend` reference. The runtime has counter and floor placeholders if there is no imported prefab.
 
@@ -17,8 +17,8 @@ If the `.blend` importer fails, open the copy of the café in Blender and run `T
 
 The official SDK requires **Unity 6000.3.0f1+**, .NET Standard 2.1. Do not install it into 6000.0.48f1.
 
-1. Install Unity 6.3 LTS through Unity Hub and open this new project with it. Let Unity upgrade its generated project settings. Keep a Git checkpoint before later editor upgrades.
-2. Choose **Anything Else → Install ElevenAgents (Unity 6.3+)**. The version check rejects earlier editors; this installs the verified release tag `v0.1.0`. On success it enables the `ANYTHING_ELSE_ELEVENLABS` scripting symbol for desktop standalone. If the domain reload interrupts that step, choose **Enable installed ElevenAgents bridge** after installation finishes. Keep the active build target macOS, Windows, or Linux for this first pass. For a macOS build, set Player Settings → Other Settings → Microphone Usage Description to “Speak to the AI customer in Anything Else.”
+1. This project is already open in Unity 6.6, which satisfies the SDK requirement. On another computer, install Unity 6000.6.11f1 through Unity Hub and open the project with it. Let Unity upgrade its generated project settings. Keep a Git checkpoint before later editor upgrades.
+2. The SDK is already installed here. On a fresh setup that lacks it, choose **Anything Else → Install ElevenAgents (Unity 6.3+)**. The version check rejects earlier editors; this installs the verified release tag `v0.1.0`. On success it enables the `ANYTHING_ELSE_ELEVENLABS` scripting symbol for desktop standalone. If the domain reload interrupts that step, choose **Enable installed ElevenAgents bridge** after installation finishes. Keep the active build target macOS, Windows, or Linux for this first pass. For a macOS build, set Player Settings → Other Settings → Microphone Usage Description to “Speak to the AI customer in Anything Else.”
 3. Reuse an existing agent if you have one. Otherwise create a customer agent in the ElevenLabs dashboard. Paste `Docs/CustomerPrompt.txt` as its prompt. Set **first message empty** so the barista speaks first. Register the `confirm_customer_choice` client tool using the definition in `Docs/CustomerTool.json`. Enable client events for user transcript, agent response, audio, interruption, and tools. Select and record the actual LLM and voice model in `Docs/REPORT.md`.
 4. In Play mode enter the agent ID, press **Start voice**, allow the microphone, and say “Bonjour, hi!” Use headphones to avoid the customer's voice feeding back into the microphone. This starter's ID connection is for an agent that is already public. If authentication is enabled, keep it enabled and extend the bridge with a short-lived signed URL from your backend; never embed an API key in Unity. No agent security settings have been changed here.
 5. Ask for the size on one run. Restart, reconnect, and offer drip coffee ready now on another. The customer should explicitly choose a small latte in the first case and small drip in the second. A restart clears the ticket and closes the old voice session, including pending connections.

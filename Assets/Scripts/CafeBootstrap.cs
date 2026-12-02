@@ -36,13 +36,13 @@ namespace AnythingElse
             baristaCamera = cameraGo.GetComponent<Camera>();
             cameraGo.tag = "MainCamera";
             cameraGo.transform.position = new Vector3(0,1.65f,.15f);
-            cameraGo.transform.rotation = Quaternion.Euler(5,180,0);
+            cameraGo.transform.rotation = Quaternion.Euler(5,0,0);
             baristaCamera.fieldOfView = 65;
             baristaCamera.backgroundColor = new Color(.78f,.78f,.7f);
             baristaCamera.clearFlags = CameraClearFlags.SolidColor;
             var customer = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             customer.name = "Customer placeholder — late for work";
-            customer.transform.position = new Vector3(0,.95f,-2.15f);
+            customer.transform.position = new Vector3(0,.95f,2.15f);
             customer.transform.localScale = new Vector3(.55f,.9f,.55f);
             customer.GetComponent<Renderer>().sharedMaterial = Material(new Color(.25f,.36f,.30f));
             customerVoice = customer.AddComponent<AudioSource>();

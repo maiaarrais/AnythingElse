@@ -4,7 +4,7 @@
 import bpy
 from pathlib import Path
 # In the console, set ANYTHING_ELSE_ROOT to the repository directory first if needed.
-ROOT = Path(globals().get('ANYTHING_ELSE_ROOT', '/Users/maiaarrais/Documents/Codex/2026-12-01/ok-2/outputs/AnythingElse'))
+ROOT = Path(globals().get('ANYTHING_ELSE_ROOT', '/Users/maiaarrais/GitHub/AnythingElse/AnythingElse'))
 SOURCE = ROOT / 'Assets/Art/TinyCafe/Tiny_Cafe_Scene_v006.blend'
 OUTPUT = ROOT / 'Assets/Art/TinyCafe/TinyCafe.fbx'
 # Load into a temporary scene; leave the open scene and source file untouched.

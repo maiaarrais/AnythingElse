@@ -13,10 +13,11 @@ namespace AnythingElse.Editor
         [MenuItem("Anything Else/Attach imported café")]
         public static void AttachCafe()
         {
-            var boot=UnityEngine.Object.FindFirstObjectByType<CafeBootstrap>();
-            if(boot==null) { OpenScene();boot=UnityEngine.Object.FindFirstObjectByType<CafeBootstrap>(); }
+            var boot=UnityEngine.Object.FindAnyObjectByType<CafeBootstrap>();
+            if(boot==null) { OpenScene();boot=UnityEngine.Object.FindAnyObjectByType<CafeBootstrap>(); }
             boot.cafePrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/TinyCafe/Tiny_Cafe_Scene_v006.blend");
             if(boot.cafePrefab==null) throw new InvalidOperationException("Blender import has not completed. Check the Console and Docs/SETUP.md.");
+            boot.gameObject.name="Anything Else - First Encounter";
             EditorUtility.SetDirty(boot);EditorSceneManager.MarkSceneDirty(boot.gameObject.scene);EditorSceneManager.SaveOpenScenes();
             Debug.Log("Café linked to first encounter.");
         }

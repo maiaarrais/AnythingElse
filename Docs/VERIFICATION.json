@@ -3,10 +3,12 @@
   "starter_CSharp_compile": "Passed against installed Unity 6000.0.48f1 managed API libraries via .NET compiler; 0 warnings, 0 errors",
   "asset_checksums": "Copied cafe .blend and character .fbx match source files",
   "metadata": "All Assets entries have .meta files",
-  "unity_editor_import": "Not verified: LicensingClient IPC timeout",
+  "unity_editor_import": "Passed: Blender-to-FBX conversion completed in Unity 6000.6.11f1; imported model rendered in Play mode",
   "blender_headless_export": "Failed: Metal GPU initialization crash",
-  "sdk_branch_compile": "Not verified; SDK deliberately not installed into incompatible editor",
-  "spoken_exchange": "Not tested; requires agent configuration and Unity 6.3+",
-  "remote_repository": "Not created; local Git repository only",
-  "generated_audio": "Not produced"
+  "sdk_branch_compile": "Passed in live Unity 6000.6.11f1 with installed ElevenAgents v0.1.0",
+  "spoken_exchange": "Pending configured agent ID; no live microphone conversation tested",
+  "remote_repository": "Both local copies point to https://github.com/maiaarrais/AnythingElse.git; changes have not been pushed by this agent",
+  "generated_audio": "Not produced",
+  "unity_play_mode": "Checked imported environment, placeholder customer, ticket and voice UI; camera/customer orientation corrected",
+  "active_project_path": "/Users/maiaarrais/GitHub/AnythingElse/AnythingElse"
 }
