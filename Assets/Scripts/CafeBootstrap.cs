@@ -12,6 +12,7 @@ namespace AnythingElse
         [SerializeField] private string agentId = "agent_6501m7vj3ccbfnxa8wyvkvpvw0b5";
         Vector2 transcriptScroll;
         bool showCaptions;
+        bool showVoiceSettings;
         void Start()
         {
             if (encounter == null) encounter = gameObject.AddComponent<CafeEncounter>();
@@ -68,68 +69,72 @@ namespace AnythingElse
         }
         void OnGUI()
         {
-            float factor = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero,Quaternion.identity,Vector3.one * factor);
-            GUI.skin.label.wordWrap = true;
-            var title = new GUIStyle(GUI.skin.label) {fontSize=32,fontStyle=FontStyle.Bold};
-            var small = new GUIStyle(GUI.skin.label) {fontSize=16};
-            GUI.Label(new Rect(32,24,700,50),"Anything Else?",title);
-            GUI.Label(new Rect(34,75,800,32),"MONTRÉAL · YOU ARE THE BARISTA",small);
-            GUILayout.BeginArea(new Rect(920,30,325,365), GUI.skin.box);
-            GUILayout.Space(15); GUILayout.Label("   CAFÉ / ORDER 001",small);GUILayout.Space(20);
-            GUILayout.Label(encounter.Ticket.Display,new GUIStyle(small){fontSize=23});
+            if(encounter==null) return;
+            float factor=Mathf.Min(Screen.width/1280f,Screen.height/720f);
+            GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,Vector3.one*factor);
+            var cream=new Color(.96f,.93f,.85f);
+            var ink=new Color(.16f,.23f,.19f);
+            var title=new GUIStyle(GUI.skin.label){fontSize=25,fontStyle=FontStyle.Bold,normal={textColor=cream}};
+            var small=new GUIStyle(GUI.skin.label){fontSize=14,wordWrap=true,normal={textColor=cream}};
+            var quiet=new GUIStyle(small){fontSize=12};
+            Panel(new Rect(20,20,300,78),new Color(.12f,.2f,.16f,.85f));
+            GUI.Label(new Rect(34,26,290,35),"ANYTHING ELSE?",title);
+            GUI.Label(new Rect(35,62,280,25),"MONTRÉAL  /  YOU ARE THE BARISTA",quiet);
+            Panel(new Rect(1010,24,246,288),cream);
+            var ticketText=new GUIStyle(small){normal={textColor=ink}};
+            GUI.Label(new Rect(1028,39,212,24),"CAFÉ DU COIN   /   001",new GUIStyle(ticketText){fontSize=13,fontStyle=FontStyle.Bold});
+            Panel(new Rect(1028,73,210,1),new Color(.5f,.48f,.4f,.5f));
+            GUI.Label(new Rect(1028,92,210,152),encounter.Ticket.Display,new GUIStyle(ticketText){fontSize=18});
+            if(GUI.Button(new Rect(1028,265,210,30),"Restart encounter")) encounter.RestartEncounter();
+            var voice=GetComponent<CustomerVoiceBridge>();
+            Panel(new Rect(24,620,960,76),new Color(.12f,.2f,.16f,.93f));
+            GUILayout.BeginArea(new Rect(38,628,932,62));
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(encounter.Status,small,GUILayout.Width(570));
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Restart encounter",GUILayout.Height(40))) encounter.RestartEncounter();
-            GUILayout.Space(10);GUILayout.EndArea();
-            GUILayout.BeginArea(new Rect(32,415,820,280),GUI.skin.box);
-            GUILayout.Label(encounter.Status,small);
-            var voice = GetComponent<CustomerVoiceBridge>();
-            if (voice != null)
-            {
-                GUILayout.Label("Microphone " + Meter(voice.MicrophoneMeterLevel,1f) + "    Customer audio " + Meter(voice.CustomerAudioLevel),small);
-                GUILayout.BeginHorizontal();
-                GUI.enabled = !voice.SessionActive && !voice.TestingMicrophone;
-                if (GUILayout.Button("Input: " + voice.MicrophoneName,GUILayout.Width(430))) voice.NextMicrophone();
-                if (GUILayout.Button("Refresh inputs",GUILayout.Width(115))) voice.RefreshMicrophones();
-                if (GUILayout.Button("Test mic",GUILayout.Width(90))) voice.TestMicrophone();
-                GUI.enabled = true;
-                GUILayout.EndHorizontal();
-                GUILayout.Label(MacMicrophonePermission.Status + " · " + voice.MicrophoneDiagnostic);
-                GUILayout.BeginHorizontal();
-                showCaptions = GUILayout.Toggle(showCaptions,"Show captions",GUILayout.Width(150));
-                if (GUILayout.Button("Test speakers",GUILayout.Width(130))) voice.PlaySpeakerTest();
-                if (voice.IsConnected)
-                    GUILayout.Label("Recognized turns: " + voice.RecognizedTurns + " · Voice received: " + (voice.HeardCustomerAudio ? "yes" : "not yet"));
-                GUILayout.EndHorizontal();
-            }
-            if (showCaptions)
-            {
-                transcriptScroll = GUILayout.BeginScrollView(transcriptScroll,GUILayout.Height(65));
-                GUILayout.Label("You: " + encounter.LastBarista,small);
-                GUILayout.Label("Customer: " + encounter.LastCustomer,small);
-                GUILayout.EndScrollView();
-            }
-            else GUILayout.Space(20);
-            if (voice != null)
-            {
-                GUILayout.BeginHorizontal(); GUILayout.Label("Agent ID",GUILayout.Width(70));
-                agentId = GUILayout.TextField(agentId);
-                if (GUILayout.Button(voice.SessionActive ? "Disconnect" : "Start voice",GUILayout.Width(130)))
-                { if (voice.SessionActive) voice.StopVoice(); else voice.StartVoice(agentId); }
-                GUILayout.EndHorizontal();
-            }
-            GUILayout.Label(CustomerVoiceBridge.Availability,small);
+            if(voice!=null && GUILayout.Button(voice.SessionActive?"Disconnect":"Start voice",GUILayout.Width(140),GUILayout.Height(28)))
+            { if(voice.SessionActive) voice.StopVoice();else voice.StartVoice(agentId); }
+            if(GUILayout.Button(showVoiceSettings?"Close settings":"Voice settings",GUILayout.Width(120),GUILayout.Height(28)))showVoiceSettings=!showVoiceSettings;
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Speak naturally   ·   Hold right mouse to look around"+(voice==null?"":"   ·   Mic "+Meter(voice.MicrophoneMeterLevel,1f)),quiet);
             GUILayout.EndArea();
-            if (showDevelopmentChecks)
+            if(showVoiceSettings && voice!=null)
             {
-                GUILayout.BeginArea(new Rect(920,420,325,240),GUI.skin.box);
-                GUILayout.Label("DEVELOPMENT ONLY · scripted ticket checks");
-                if (GUILayout.Button("Opening: latte, unknown size")) Apply("latte","","open","A latte, please. I start work in five minutes.");
-                if (GUILayout.Button("Customer confirms small latte")) Apply("latte","small","accepted","A small latte, please.");
-                if (GUILayout.Button("Customer accepts small drip")) Apply("drip","small","accepted","Okay, a small drip coffee is fine.");
-                if (GUILayout.Button("Customer leaves")) Apply("","","left","I can't wait. I'll leave it, thanks.");
+                Panel(new Rect(24,348,960,262),new Color(.12f,.2f,.16f,.97f));
+                GUILayout.BeginArea(new Rect(38,358,932,242));
+                GUILayout.Label("VOICE SETTINGS",new GUIStyle(small){fontStyle=FontStyle.Bold});
+                GUILayout.BeginHorizontal();GUI.enabled=!voice.SessionActive&&!voice.TestingMicrophone;
+                if(GUILayout.Button("Input: "+voice.MicrophoneName,GUILayout.Width(460)))voice.NextMicrophone();
+                if(GUILayout.Button("Refresh inputs",GUILayout.Width(120)))voice.RefreshMicrophones();
+                if(GUILayout.Button("Test mic",GUILayout.Width(100)))voice.TestMicrophone();
+                GUI.enabled=true;
+                if(GUILayout.Button("Test speakers",GUILayout.Width(120)))voice.PlaySpeakerTest();
+                GUILayout.EndHorizontal();
+                GUILayout.Label(MacMicrophonePermission.Status+" · "+voice.MicrophoneDiagnostic,quiet);
+                GUILayout.Label("Microphone "+Meter(voice.MicrophoneMeterLevel,1f)+"    Customer audio "+Meter(voice.CustomerAudioLevel)+"    Recognized turns: "+voice.RecognizedTurns,quiet);
+                GUILayout.BeginHorizontal();GUILayout.Label("Agent ID",GUILayout.Width(70));agentId=GUILayout.TextField(agentId);GUILayout.EndHorizontal();
+                showCaptions=GUILayout.Toggle(showCaptions,"Show conversation captions");
+                if(showCaptions)
+                {
+                    transcriptScroll=GUILayout.BeginScrollView(transcriptScroll,GUILayout.Height(65));
+                    GUILayout.Label("You: "+encounter.LastBarista,small);GUILayout.Label("Customer: "+encounter.LastCustomer,small);GUILayout.EndScrollView();
+                }
                 GUILayout.EndArea();
             }
+            if(showDevelopmentChecks)
+            {
+                GUILayout.BeginArea(new Rect(1010,330,246,205),GUI.skin.box);
+                GUILayout.Label("DEVELOPMENT ONLY");
+                if(GUILayout.Button("Opening: latte, unknown size"))Apply("latte","","open","A latte, please. I start work in five minutes.");
+                if(GUILayout.Button("Confirm small latte"))Apply("latte","small","accepted","A small latte, please.");
+                if(GUILayout.Button("Accept small drip"))Apply("drip","small","accepted","Okay, a small drip coffee is fine.");
+                if(GUILayout.Button("Customer leaves"))Apply("","","left","I can't wait. I'll leave it, thanks.");
+                GUILayout.EndArea();
+            }
+        }
+        static void Panel(Rect rect,Color color)
+        {
+            Color previous=GUI.color;GUI.color=color;GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=previous;
         }
         static string Meter(float level,float gain = 15f)
         {
