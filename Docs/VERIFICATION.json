@@ -6,13 +6,14 @@
   "unity_editor_import": "Passed: Blender-to-FBX conversion completed in Unity 6000.6.11f1; imported model rendered in Play mode",
   "blender_headless_export": "Failed: Metal GPU initialization crash",
   "sdk_branch_compile": "Passed in live Unity 6000.6.11f1 with installed ElevenAgents v0.1.0",
-  "spoken_exchange": "Agent ID saved and visually verified in Play mode. Connection and spoken exchange not tested: UI automation could not activate Start voice.",
-  "remote_repository": "Both local copies point to https://github.com/maiaarrais/AnythingElse.git; changes have not been pushed by this agent",
+  "spoken_exchange": "Fresh published-agent session connected in Unity; output activity observed and user confirmed hearing the latte opening. Microphone transcripts registered, but meaningful size/alternative responses and ticket outcomes remain unverified.",
+  "remote_repository": "Single local project points to https://github.com/maiaarrais/AnythingElse.git; changes have not been pushed by this agent.",
   "generated_audio": "Not produced",
   "unity_play_mode": "Checked imported environment, placeholder customer, ticket and voice UI; camera/customer orientation corrected",
   "active_project_path": "/Users/maiaarrais/GitHub/AnythingElse",
   "configured_agent_id": "agent_6501m7vj3ccbfnxa8wyvkvpvw0b5",
   "repository_layout": "Consolidated to a single top-level Unity/Git project; former nested folder removed; newer history and all project files preserved.",
   "sdk_packaging": "ElevenAgents v0.1.0 embedded locally; missing metadata repaired; vendor tests excluded from import; runtime/editor/plugin bytes and GUIDs unchanged; Unity recompiled, then Console cleared and refreshed with zero entries.",
-  "microphone_startup": "Removed unsupported desktop/browser use of the iOS permission preflight; macOS now reaches the native SDK microphone initialization. Script reloaded with an empty Unity Console. OS permission prompt and live recording not yet verified."
+  "microphone_startup": "Desktop startup reaches SDK microphone capture; user reports microphone enabled and Unity registered transcripts. Recognition accuracy and natural-pause interruption still need testing.",
+  "voice_ui": "Clean Unity compile and Play-mode check; optional captions, signal meters and local speaker test. User confirmed both local beep and published latte opening aloud. Test session ended by stopping Play mode; zero Console warnings/errors."
 }

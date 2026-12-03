@@ -11,6 +11,7 @@ namespace AnythingElse
         public bool showDevelopmentChecks;
         [SerializeField] private string agentId = "agent_6501m7vj3ccbfnxa8wyvkvpvw0b5";
         Vector2 transcriptScroll;
+        bool showCaptions;
         void Start()
         {
             if (encounter == null) encounter = gameObject.AddComponent<CafeEncounter>();
@@ -80,16 +81,30 @@ namespace AnythingElse
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Restart encounter",GUILayout.Height(40))) encounter.RestartEncounter();
             GUILayout.Space(10);GUILayout.EndArea();
-            GUILayout.BeginArea(new Rect(32,490,820,200),GUI.skin.box);
+            GUILayout.BeginArea(new Rect(32,475,820,220),GUI.skin.box);
             GUILayout.Label(encounter.Status,small);
-            transcriptScroll = GUILayout.BeginScrollView(transcriptScroll);
-            GUILayout.Label("You: " + encounter.LastBarista,small);
-            GUILayout.Label("Customer: " + encounter.LastCustomer,small);
-            GUILayout.EndScrollView();
             var voice = GetComponent<CustomerVoiceBridge>();
             if (voice != null)
             {
-                GUILayout.BeginHorizontal();GUILayout.Label("Agent ID",GUILayout.Width(70));
+                GUILayout.Label("Microphone " + Meter(voice.MicrophoneLevel) + "    Customer audio " + Meter(voice.CustomerAudioLevel),small);
+                GUILayout.BeginHorizontal();
+                showCaptions = GUILayout.Toggle(showCaptions,"Show captions",GUILayout.Width(150));
+                if (GUILayout.Button("Test speakers",GUILayout.Width(130))) voice.PlaySpeakerTest();
+                if (voice.IsConnected)
+                    GUILayout.Label("Recognized turns: " + voice.RecognizedTurns + " · Voice received: " + (voice.HeardCustomerAudio ? "yes" : "not yet"));
+                GUILayout.EndHorizontal();
+            }
+            if (showCaptions)
+            {
+                transcriptScroll = GUILayout.BeginScrollView(transcriptScroll,GUILayout.Height(65));
+                GUILayout.Label("You: " + encounter.LastBarista,small);
+                GUILayout.Label("Customer: " + encounter.LastCustomer,small);
+                GUILayout.EndScrollView();
+            }
+            else GUILayout.Space(20);
+            if (voice != null)
+            {
+                GUILayout.BeginHorizontal(); GUILayout.Label("Agent ID",GUILayout.Width(70));
                 agentId = GUILayout.TextField(agentId);
                 if (GUILayout.Button(voice.SessionActive ? "Disconnect" : "Start voice",GUILayout.Width(130)))
                 { if (voice.SessionActive) voice.StopVoice(); else voice.StartVoice(agentId); }
@@ -107,6 +122,11 @@ namespace AnythingElse
                 if (GUILayout.Button("Customer leaves")) Apply("","","left","I can't wait. I'll leave it, thanks.");
                 GUILayout.EndArea();
             }
+        }
+        static string Meter(float level)
+        {
+            int bars = Mathf.RoundToInt(Mathf.Clamp01(level * 15f) * 10f);
+            return "[" + new string('|',bars).PadRight(10,'.') + "]";
         }
         void Apply(string drink,string size,string outcome,string evidence)
         { encounter.LastCustomer=evidence;encounter.Status=encounter.ConfirmCustomerChoice(new TicketUpdate{drink=drink,size=size,outcome=outcome,evidence=evidence}); }

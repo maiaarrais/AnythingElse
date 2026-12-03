@@ -22,7 +22,7 @@ namespace AnythingElse
             Restarted?.Invoke();
             Ticket.Reset();
             LastCustomer = LastBarista = "";
-            Status = "Say Bonjour, hi! when the voice session is ready.";
+            Status = "Start voice to meet the customer.";
             if (doorbell != null) effects.PlayOneShot(doorbell, .4f);
         }
         public string ConfirmCustomerChoice(TicketUpdate update)
