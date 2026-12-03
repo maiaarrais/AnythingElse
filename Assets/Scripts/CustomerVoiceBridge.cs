@@ -1,7 +1,7 @@
 using UnityEngine;
+using System;
 #if ANYTHING_ELSE_ELEVENLABS
 using ElevenLabs.Agents;
-using System;
 #endif
 namespace AnythingElse
 {
@@ -13,6 +13,89 @@ namespace AnythingElse
         public int CustomerTurns { get; private set; }
         public bool HeardCustomerAudio { get; private set; }
         AudioClip speakerTestClip;
+        AudioClip microphoneTestClip;
+        readonly float[] microphoneSamples = new float[256];
+        string[] microphoneDevices = Array.Empty<string>();
+        int microphoneIndex;
+        float microphoneTestEnd;
+        float meterPeak;
+        bool requestingMicrophone;
+        public bool TestingMicrophone => requestingMicrophone || microphoneTestClip != null;
+        public string SelectedMicrophone => microphoneDevices.Length == 0 ? null : microphoneDevices[microphoneIndex];
+        public string MicrophoneName => SelectedMicrophone ?? "No microphone found";
+        public string MicrophoneDiagnostic { get; private set; } = "Test mic before starting voice.";
+        public float MicrophoneMeterLevel => meterPeak;
+
+        void Awake() { RefreshMicrophones(); }
+        public void RefreshMicrophones()
+        {
+            if (SessionActive || TestingMicrophone) return;
+            string previous = SelectedMicrophone;
+            microphoneDevices = Microphone.devices;
+            microphoneIndex = Mathf.Max(0, Array.IndexOf(microphoneDevices, previous));
+        }
+        public void NextMicrophone()
+        {
+            if (SessionActive || TestingMicrophone || microphoneDevices.Length == 0) return;
+            microphoneIndex = (microphoneIndex + 1) % microphoneDevices.Length;
+            MicrophoneDiagnostic = "Test mic before starting voice.";
+        }
+        public async void TestMicrophone()
+        {
+            if (SessionActive || TestingMicrophone) return;
+            if (SelectedMicrophone == null) { MicrophoneDiagnostic = "No microphone found. Connect one, then Refresh inputs."; return; }
+            try
+            {
+                requestingMicrophone = true;
+                MicrophoneDiagnostic = "Allow microphone access in the macOS prompt…";
+                await MacMicrophonePermission.EnsureAsync(destroyCancellationToken);
+                if (this == null) return;
+                Application.runInBackground = true;
+                microphoneTestClip = Microphone.Start(SelectedMicrophone, true, 1, 16000);
+                if (microphoneTestClip == null) throw new InvalidOperationException("Input could not open. Check microphone permission.");
+                microphoneTestEnd = Time.unscaledTime + 10f;
+                MicrophoneDiagnostic = "Speak now — local mic test (10 seconds).";
+            }
+            catch (Exception ex) { if (this != null) MicrophoneDiagnostic = ex.Message; }
+            finally { requestingMicrophone = false; }
+        }
+        void StopMicrophoneTest()
+        {
+            if (microphoneTestClip == null) return;
+            Microphone.End(SelectedMicrophone);
+            Destroy(microphoneTestClip);
+            microphoneTestClip = null;
+            MicrophoneLevel = 0;
+        }
+        void Update()
+        {
+#if ANYTHING_ELSE_ELEVENLABS
+            UpdateConversation();
+#else
+            MicrophoneLevel = CustomerAudioLevel = 0;
+#endif
+            if (microphoneTestClip != null)
+            {
+                int position = Microphone.GetPosition(SelectedMicrophone);
+                if (position >= microphoneSamples.Length && microphoneTestClip.GetData(microphoneSamples, position - microphoneSamples.Length))
+                {
+                    double energy = 0;
+                    foreach (float sample in microphoneSamples) energy += sample * sample;
+                    MicrophoneLevel = (float)Math.Sqrt(energy / microphoneSamples.Length);
+                    if (MicrophoneLevel > .001f) MicrophoneDiagnostic = "Input signal detected. You can start voice after the test.";
+                }
+                if (Time.unscaledTime >= microphoneTestEnd)
+                {
+                    if (MicrophoneDiagnostic.StartsWith("Speak now"))
+                        MicrophoneDiagnostic = "No signal detected. Try another input or check macOS Sound input level.";
+                    StopMicrophoneTest();
+                }
+            }
+            // Hold quiet speech visibly; the raw RMS still feeds timing without display gain.
+            float db = 20f * Mathf.Log10(Mathf.Max(MicrophoneLevel, .00001f));
+            float displayed = MicrophoneLevel > .0001f ? Mathf.InverseLerp(-80f, -12f, db) : 0f;
+            meterPeak = Mathf.Max(displayed, meterPeak - Time.unscaledDeltaTime * 1.5f);
+        }
         CafeEncounter Encounter => GetComponent<CafeBootstrap>().encounter;
         AudioSource VoiceSource => GetComponent<CafeBootstrap>().customerVoice;
 
@@ -67,7 +150,7 @@ namespace AnythingElse
             timing = gameObject.AddComponent<VoiceTimingProbe>();
             Application.runInBackground = true;
         }
-        void Update()
+        void UpdateConversation()
         {
             if (conversation == null) { MicrophoneLevel = CustomerAudioLevel = 0; return; }
             MicrophoneLevel = conversation.GetInputVolume();
@@ -77,8 +160,9 @@ namespace AnythingElse
         }
         public async void StartVoice(string agentId)
         {
-            if (SessionActive) return;
+            if (SessionActive || requestingMicrophone) return;
             if (string.IsNullOrWhiteSpace(agentId)) { Encounter.Status = "Enter a customer agent ID."; return; }
+            StopMicrophoneTest();
             connecting = true;
             timing?.ResetProbe();
             RecognizedTurns = CustomerTurns = 0;
@@ -93,12 +177,21 @@ namespace AnythingElse
                 if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
                     throw new InvalidOperationException("Microphone permission was not granted. Enable it in the device's app settings.");
 #endif
+                await MacMicrophonePermission.EnsureAsync(destroyCancellationToken);
                 if (attempt != generation || this == null) return;
                 EnablePlayback();
                 Encounter.Status = "Connecting to customer…";
                 // The server's published prompt, first message and voice are used unchanged.
                 var started = await Conversation.StartSessionAsync(new ConversationOptions
                 { AgentId = agentId.Trim(), OutputAudioSource = VoiceSource });
+                if (attempt != generation || this == null) { await started.EndSession(); return; }
+                try
+                {
+                    if (SelectedMicrophone != null)
+                        await started.ChangeInputDevice(new InputDeviceConfig(InputDeviceId: SelectedMicrophone));
+                    await started.SetMicMuted(false);
+                }
+                catch { await started.EndSession(); throw; }
                 if (attempt != generation || this == null) { await started.EndSession(); return; }
                 conversation = started;
                 conversation.SetVolume(1f);
@@ -152,6 +245,7 @@ namespace AnythingElse
 #endif
         void OnDestroy()
         {
+            StopMicrophoneTest();
             StopVoice();
             if (speakerTestClip != null) Destroy(speakerTestClip);
         }

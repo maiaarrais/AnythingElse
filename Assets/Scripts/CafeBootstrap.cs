@@ -81,12 +81,20 @@ namespace AnythingElse
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Restart encounter",GUILayout.Height(40))) encounter.RestartEncounter();
             GUILayout.Space(10);GUILayout.EndArea();
-            GUILayout.BeginArea(new Rect(32,475,820,220),GUI.skin.box);
+            GUILayout.BeginArea(new Rect(32,415,820,280),GUI.skin.box);
             GUILayout.Label(encounter.Status,small);
             var voice = GetComponent<CustomerVoiceBridge>();
             if (voice != null)
             {
-                GUILayout.Label("Microphone " + Meter(voice.MicrophoneLevel) + "    Customer audio " + Meter(voice.CustomerAudioLevel),small);
+                GUILayout.Label("Microphone " + Meter(voice.MicrophoneMeterLevel,1f) + "    Customer audio " + Meter(voice.CustomerAudioLevel),small);
+                GUILayout.BeginHorizontal();
+                GUI.enabled = !voice.SessionActive && !voice.TestingMicrophone;
+                if (GUILayout.Button("Input: " + voice.MicrophoneName,GUILayout.Width(430))) voice.NextMicrophone();
+                if (GUILayout.Button("Refresh inputs",GUILayout.Width(115))) voice.RefreshMicrophones();
+                if (GUILayout.Button("Test mic",GUILayout.Width(90))) voice.TestMicrophone();
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+                GUILayout.Label(MacMicrophonePermission.Status + " · " + voice.MicrophoneDiagnostic);
                 GUILayout.BeginHorizontal();
                 showCaptions = GUILayout.Toggle(showCaptions,"Show captions",GUILayout.Width(150));
                 if (GUILayout.Button("Test speakers",GUILayout.Width(130))) voice.PlaySpeakerTest();
@@ -123,9 +131,9 @@ namespace AnythingElse
                 GUILayout.EndArea();
             }
         }
-        static string Meter(float level)
+        static string Meter(float level,float gain = 15f)
         {
-            int bars = Mathf.RoundToInt(Mathf.Clamp01(level * 15f) * 10f);
+            int bars = Mathf.RoundToInt(Mathf.Clamp01(level * gain) * 10f);
             return "[" + new string('|',bars).PadRight(10,'.') + "]";
         }
         void Apply(string drink,string size,string outcome,string evidence)

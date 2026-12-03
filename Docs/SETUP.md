@@ -47,7 +47,7 @@ Unity resolved the embedded package and compiled it. After clearing historical m
 
 ## macOS microphone prompt
 
-macOS does not provide an Add button in its Microphone privacy list. Unity appears after requesting access. The conversation bridge uses Unity's explicit authorization API only in an iOS player. On macOS it lets the native SDK open Unity's microphone input, so macOS can perform its own authorization. An earlier unconditional authorization check could stop the connection before that input was opened.
+macOS does not provide an Add button in its Microphone privacy list. Unity appears after requesting access. The conversation bridge uses Unity's explicit authorization API only in an iOS player. On macOS an explicit AVFoundation permission helper now runs before the local test or SDK capture. Merely opening Unity's microphone had returned silence without populating the permission list. An earlier unconditional authorization check could stop the connection before that input was opened.
 
 After the script reloads, stop and restart Play mode, then press Start voice. Allow the macOS microphone prompt if it appears. If access was previously denied, enable Unity in System Settings → Privacy & Security → Microphone and restart the editor. This startup fix compiled in Unity. The user reports the microphone is enabled, and a live session registered transcripts; recognition accuracy still needs a spoken question test.
 
@@ -62,3 +62,28 @@ Use Test speakers for a short, locally synthesized tone through the same custome
 If the speaker tone is silent, check Unity's Game view audio and macOS Sound output/device/volume. If the tone works but the customer is silent, check whether Customer audio moves and whether the agent has a configured voice. If Microphone stays flat when speaking, check macOS Sound input/device/level. If input moves but recognition is wrong, compare Show captions against the actual spoken question. Use headphones to avoid customer speech feeding back into recognition.
 
 The project was observed receiving generic assistant dialogue before the user published the customer prompt. After publishing and starting a fresh session, Unity received voice audio and the user confirmed hearing the latte opening. The test session was ended by stopping Play mode. Meaningful responses to size/alternative questions and ticket outcomes still need testing. The supplied conversational prompt alone does not define ticket updates: also configure the confirm_customer_choice client tool from Docs/CustomerTool.json and the tool instructions in Docs/CustomerPrompt.txt when testing tickets.
+
+
+## Selecting and testing the microphone
+
+In Play mode, before Start voice, use the Input button to cycle through named Unity microphone devices. Refresh inputs after connecting hardware. Test mic captures locally for ten seconds and drives the meter without an ElevenLabs session; samples stay in memory and are discarded. No recording is saved or played. The same selected device is applied explicitly to the SDK when connecting, and the SDK microphone is unmuted. Input selection is locked during a test/session.
+
+The microphone display uses a decibel scale and a short visual decay so quiet speech is visible. Raw RMS still feeds timing measurements without display gain. A flat meter while neither Test mic nor a session is running is expected. If the local test stays flat, check macOS Sound → Input → MacBook Pro Microphone and its input volume, plus Unity's microphone permission. A moving local meter proves capture, but recognition must still be checked with a spoken question and optional captions.
+
+Verified: scripts compiled without errors and the new controls rendered in Play mode with MacBook Pro Microphone enumerated. The local test completed with no signal, and the user confirmed the meter remains flat while speaking. The next diagnostic is the macOS Sound input meter and input volume; capture and correct recognition remain unresolved.
+
+
+## macOS native permission helper
+
+System Settings showed no Unity entry under Microphone even though macOS Sound input responded. Added a small AVFoundation helper with source at Native~/macOS/MicrophonePermission.m and a universal arm64/x86_64 dylib at Assets/Plugins/macOS/libAnythingElseMicrophone.dylib. Only macOS Editor/player import it. It checks the usage-description key and requests access only when authorization is undetermined. Unity awaits the OS decision before capturing; denial produces an actionable message. The player microphone usage description is configured too. No privacy database edits or permission resets are performed.
+
+Rebuild from the repository root with `sh Native~/macOS/build.sh`. On this machine, the active command-line SDK was newer than the Xcode linker; the successful build used `AE_SDK_PATH=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX14.0.sdk sh Native~/macOS/build.sh`. Source and binary are both included.
+
+Verification: native exports and both architectures checked; Unity compiled and invoked the helper without DLL/entry-point errors. Test mic reached the permission-wait state. The request remained undetermined and Unity was still absent from the permission list on reinspection. The helper now times out after 45 seconds and cancels on component destruction. Quit Unity and reopen the project from Unity Hub before retrying Test mic; successful permission and capture remain unresolved. No OS permission was changed. Apple documents that an undecided/denied audio permission yields silence: https://developer.apple.com/documentation/avfoundation/avcapturedevice/authorizationstatus(for:)
+
+
+## Verified standalone Mac microphone test
+
+After restarting through Hub, the Editor issue persisted. Use Anything Else → Build macOS voice test (outside Play mode) to build Builds/AnythingElseVoiceTest.app. The build completed with zero Console warnings/errors, launched successfully, and Test mic showed macOS access: allowed, Input signal detected, and a nonzero microphone meter. This verifies the player can capture the built-in microphone. The editor's permission failure remains separate and unresolved; do not assume the editor is repaired. Voice recognition and ticket outcomes in the standalone app still need a live spoken test.
+
+Open the app, choose MacBook Pro Microphone, and click Test mic. Once its ten-second local check finishes, press Start voice and ask the customer what size they want. The local test saves no recordings and contacts no external service; Start voice uses ElevenLabs.
