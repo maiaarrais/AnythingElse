@@ -46,7 +46,7 @@ namespace AnythingElse
                 while ((status = AEMicrophoneAuthorizationStatus()) == 0)
                 {
                     if (Time.realtimeSinceStartup >= deadline)
-                        throw new InvalidOperationException("macOS did not finish the microphone request. Quit Unity, reopen this project from Unity Hub, then Test mic again.");
+                        throw new InvalidOperationException("macOS did not finish the microphone request. Quit Unity and reopen with Tools/Open-Unity.command, then Test mic again.");
                     await Awaitable.NextFrameAsync(cancellationToken);
                 }
             }
