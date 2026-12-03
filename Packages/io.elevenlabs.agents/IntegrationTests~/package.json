@@ -1,0 +1,26 @@
+{
+  "name": "elevenlabs-unity-integration-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ci": "vitest run --reporter=default --reporter=junit --outputFile.junit=./test-results.junit.xml",
+    "typecheck": "tsc --noEmit",
+    "setup": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "playwright": "^1.52.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ],
+    "overrides": {
+      "esbuild@<0.28.1": "^0.28.1"
+    }
+  }
+}

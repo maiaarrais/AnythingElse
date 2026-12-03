@@ -38,3 +38,9 @@ The dependency-free .NET 10 harness checks ticket invariants. It does not test U
 Assign a doorbell WAV and printer WAV to the runtime `CafeEncounter` component, or add that component in edit mode and assign clips there for persistence. Both clips are optional and currently absent. There is no claim that a Stable Audio Open asset has already been generated. Follow `Docs/REPORT.md` for generation evidence.
 
 Official SDK reference: https://elevenlabs.io/docs/eleven-agents/libraries/unity
+
+## SDK packaging repair
+
+ElevenAgents v0.1.0 is now embedded at `Packages/io.elevenlabs.agents`. This checked-in copy overrides the cache and is included when cloning the repository. The original Git package shipped import-visible documentation without metadata and developer test projects. Stable metadata has been added, and upstream vendor test fixtures are preserved in Unity-ignored `TestProject~` and `Tests~` folders. Runtime, Editor and Plugins files and their original metadata are unchanged. See the package's `LOCAL_PATCHES.md` for its pinned upstream commit.
+
+Unity resolved the embedded package and compiled it. After clearing historical messages and refreshing, the Console showed zero entries. The unmodified SDK can still emit compiler warnings about its WebGL code on a future full rebuild; these are distinct from missing-metadata errors. Do not repair these files inside `Library/PackageCache`.

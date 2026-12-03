@@ -17,9 +17,9 @@
       "url": "https://packages.unity.com"
     },
     "io.elevenlabs.agents": {
-      "version": "https://github.com/elevenlabs/unity.git#v0.1.0",
+      "version": "file:io.elevenlabs.agents",
       "depth": 0,
-      "source": "git",
+      "source": "embedded",
       "dependencies": {
         "com.unity.inputsystem": "1.18.0",
         "com.unity.modules.audio": "1.0.0",
@@ -27,8 +27,7 @@
         "com.unity.modules.physics": "1.0.0",
         "com.unity.modules.unitywebrequest": "1.0.0",
         "com.unity.nuget.newtonsoft-json": "3.2.1"
-      },
-      "hash": "2d50b2c68c8aa4eb0e84757188a91648aacca377"
+      }
     },
     "com.unity.modules.adaptiveperformance": {
       "version": "1.0.0",

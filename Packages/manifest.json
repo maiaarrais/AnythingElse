@@ -1,6 +1,5 @@
 {
   "dependencies": {
-    "io.elevenlabs.agents": "https://github.com/elevenlabs/unity.git#v0.1.0",
     "com.unity.modules.adaptiveperformance": "1.0.0",
     "com.unity.modules.animation": "1.0.0",
     "com.unity.modules.audio": "1.0.0",

@@ -12,5 +12,6 @@
   "unity_play_mode": "Checked imported environment, placeholder customer, ticket and voice UI; camera/customer orientation corrected",
   "active_project_path": "/Users/maiaarrais/GitHub/AnythingElse",
   "configured_agent_id": "agent_6501m7vj3ccbfnxa8wyvkvpvw0b5",
-  "repository_layout": "Consolidated to a single top-level Unity/Git project; former nested folder removed; newer history and all project files preserved."
+  "repository_layout": "Consolidated to a single top-level Unity/Git project; former nested folder removed; newer history and all project files preserved.",
+  "sdk_packaging": "ElevenAgents v0.1.0 embedded locally; missing metadata repaired; vendor tests excluded from import; runtime/editor/plugin bytes and GUIDs unchanged; Unity recompiled, then Console cleared and refreshed with zero entries."
 }
