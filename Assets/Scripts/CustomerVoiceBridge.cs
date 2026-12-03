@@ -25,10 +25,17 @@ namespace AnythingElse
             connecting = true;timing?.ResetProbe();int attempt=++generation;
             try
             {
+                // Unity's explicit microphone authorization API is for iOS players.
+                // On macOS the native SDK opens Unity's Microphone input, which lets
+                // the operating system request access. WebGL uses the SDK's browser prompt.
+#if UNITY_IOS && !UNITY_EDITOR
                 if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
                     await Application.RequestUserAuthorization(UserAuthorization.Microphone);
                 if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
-                    throw new InvalidOperationException("Microphone permission was not granted.");
+                    throw new InvalidOperationException("Microphone permission was not granted. Enable it in the device's app settings.");
+#endif
+                if (attempt != generation || this == null) return;
+                Encounter.Status="Connecting — allow microphone access if prompted.";
                 var started = await Conversation.StartSessionAsync(new ConversationOptions
                 { AgentId=agentId.Trim(), OutputAudioSource=GetComponent<CafeBootstrap>().customerVoice });
                 if (attempt != generation || this == null) { await started.EndSession();return; }

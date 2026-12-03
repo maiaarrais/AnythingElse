@@ -13,5 +13,6 @@
   "active_project_path": "/Users/maiaarrais/GitHub/AnythingElse",
   "configured_agent_id": "agent_6501m7vj3ccbfnxa8wyvkvpvw0b5",
   "repository_layout": "Consolidated to a single top-level Unity/Git project; former nested folder removed; newer history and all project files preserved.",
-  "sdk_packaging": "ElevenAgents v0.1.0 embedded locally; missing metadata repaired; vendor tests excluded from import; runtime/editor/plugin bytes and GUIDs unchanged; Unity recompiled, then Console cleared and refreshed with zero entries."
+  "sdk_packaging": "ElevenAgents v0.1.0 embedded locally; missing metadata repaired; vendor tests excluded from import; runtime/editor/plugin bytes and GUIDs unchanged; Unity recompiled, then Console cleared and refreshed with zero entries.",
+  "microphone_startup": "Removed unsupported desktop/browser use of the iOS permission preflight; macOS now reaches the native SDK microphone initialization. Script reloaded with an empty Unity Console. OS permission prompt and live recording not yet verified."
 }

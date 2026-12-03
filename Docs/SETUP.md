@@ -44,3 +44,9 @@ Official SDK reference: https://elevenlabs.io/docs/eleven-agents/libraries/unity
 ElevenAgents v0.1.0 is now embedded at `Packages/io.elevenlabs.agents`. This checked-in copy overrides the cache and is included when cloning the repository. The original Git package shipped import-visible documentation without metadata and developer test projects. Stable metadata has been added, and upstream vendor test fixtures are preserved in Unity-ignored `TestProject~` and `Tests~` folders. Runtime, Editor and Plugins files and their original metadata are unchanged. See the package's `LOCAL_PATCHES.md` for its pinned upstream commit.
 
 Unity resolved the embedded package and compiled it. After clearing historical messages and refreshing, the Console showed zero entries. The unmodified SDK can still emit compiler warnings about its WebGL code on a future full rebuild; these are distinct from missing-metadata errors. Do not repair these files inside `Library/PackageCache`.
+
+## macOS microphone prompt
+
+macOS does not provide an Add button in its Microphone privacy list. Unity appears after requesting access. The conversation bridge uses Unity's explicit authorization API only in an iOS player. On macOS it lets the native SDK open Unity's microphone input, so macOS can perform its own authorization. An earlier unconditional authorization check could stop the connection before that input was opened.
+
+After the script reloads, stop and restart Play mode, then press Start voice. Allow the macOS microphone prompt if it appears. If access was previously denied, enable Unity in System Settings → Privacy & Security → Microphone and restart the editor. This startup fix compiled in Unity; the actual permission prompt and successful audio capture still need a live check.
