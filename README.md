@@ -19,12 +19,4 @@ Read [SETUP](Docs/SETUP.md) for the asset import, agent prompt, client tool, con
 - An optional ElevenAgents bridge, compiled only after installing the compatible SDK and enabling its symbol.
 - Customer prompt and tool schema for the first encounter.
 
-## Verification status
 
-All 12 ticket checks passed. The café Blender conversion completed in Unity 6.6; the model reference was repaired and the scene was checked in Play mode. The installed ElevenAgents bridge compiles. The camera and placeholder customer face across the counter.
-
-The supplied customer agent ID is saved and prefilled in Play mode. Live voice is not yet tested; the agent’s prompt/client-tool configuration still needs verification. The doorbell and Stable Audio Open printer WAV are still absent. The current café model is an open-front animation set, so the customer's side is visually sparse and will need scene dressing.
-
-Remote: https://github.com/maiaarrais/AnythingElse
-
-The repository and Unity project share this single root folder: `/Users/maiaarrais/GitHub/AnythingElse`. There is no nested project or nested Git repository.
