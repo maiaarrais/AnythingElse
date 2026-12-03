@@ -50,18 +50,19 @@ namespace AnythingElse.Editor
             Move(cafe,"GEO_Floor_Plant",new Vector3(-.3f,0,6.8f));
             BuildRoom();
             var customer=Character(character,"Customer — late for work",new Vector3(.05f,0,1.75f),180,true);
-            var barista=Character(character,"Barista colleague — espresso station",new Vector3(-1.75f,0,-.7f),30,false);
+            var barista=Character(character,"Player barista — first-person body",new Vector3(0,0,-.45f),0,false,true);
             customer.AddComponent<CafeCustomerPresence>();
             var mouth=new GameObject("Customer voice — mouth");mouth.transform.SetParent(customer.transform);mouth.transform.position=customer.transform.position+Vector3.up*1.48f;
             boot.customerVoice=mouth.AddComponent<AudioSource>();
             boot.customerVoice.playOnAwake=false;boot.customerVoice.spatialBlend=1;boot.customerVoice.minDistance=3;boot.customerVoice.maxDistance=12;
             var cameraGo=new GameObject("Barista POV",typeof(Camera),typeof(AudioListener),typeof(CafeLook));cameraGo.transform.SetParent(root);
-            cameraGo.tag="MainCamera";cameraGo.transform.position=new Vector3(.25f,1.59f,-.75f);cameraGo.transform.rotation=Quaternion.Euler(4,-4,0);
-            var camera=cameraGo.GetComponent<Camera>();camera.fieldOfView=58;camera.nearClipPlane=.06f;camera.farClipPlane=70;
+            cameraGo.tag="MainCamera";cameraGo.transform.position=new Vector3(0,1.51f,-.45f);cameraGo.transform.rotation=Quaternion.Euler(8,0,0);
+            var camera=cameraGo.GetComponent<Camera>();camera.fieldOfView=62;camera.cullingMask=~(1<<8);camera.nearClipPlane=.06f;camera.farClipPlane=70;
             camera.allowHDR=true;camera.allowMSAA=true;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Hex("BBC8C7");
             boot.baristaCamera=camera;
 
             Lighting();
+
             EditorUtility.SetDirty(boot);EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();EditorSceneManager.SaveScene(scene);
             Render(camera,"Library/AnythingElse/cafe-player-view.png");
@@ -147,7 +148,7 @@ namespace AnythingElse.Editor
             Box("Menu chalkboard",new Vector3(-2.65f,2.08f,6.365f),new Vector3(1.43f,1.31f,.04f),dark);
             Text("Menu title","CAFÉ DU COIN",new Vector3(-2.65f,2.52f,6.33f),.09f,Hex("EFE5CA"));
             Text("Coffee menu","ESPRESSO     3.00\nLATTE              4.50\nFILTRE             2.75\n\nFAIT AVEC AMOUR",new Vector3(-2.65f,2.02f,6.33f),.065f,Hex("DFD8C3"));
-            Text("Window greeting","BONJOUR, HI!",new Vector3(.05f,2.55f,6.47f),.105f,Hex("344B40"));
+
             // Pendants create a ceiling line without hiding the room in the overview.
             for(int i=0;i<3;i++)
             {
@@ -166,15 +167,17 @@ namespace AnythingElse.Editor
 
             Box("Pick-up mat",new Vector3(.55f,1.016f,.7f),new Vector3(.58f,.012f,.43f),Mat("Counter rubber mat","34473B"));
         }
-        static GameObject Character(GameObject prefab,string name,Vector3 position,float yaw,bool customer)
+        static GameObject Character(GameObject prefab,string name,Vector3 position,float yaw,bool customer,bool player=false)
         {
             var wrapper=new GameObject(name);wrapper.transform.SetParent(root);
-            var model=Object.Instantiate(prefab,wrapper.transform);model.name=customer?"Customer model — adapted from supplied character":"Original barista model";
+            var model=Object.Instantiate(prefab,wrapper.transform);model.name=customer?"Customer model — adapted from supplied character":"Player barista model";
             StripStudio(model);
             foreach(var t in model.GetComponentsInChildren<Transform>(true)) if(t.name.StartsWith("REF_")) t.gameObject.SetActive(false);
             foreach(var r in model.GetComponentsInChildren<Renderer>(true))
             {
-                if(r.name.Contains("Bracelet")){r.enabled=false;continue;}
+                if(r.name.Contains("Bracelet") || r.name.Contains("Shirt_Cuff")){r.enabled=false;continue;}
+                // Hide only the player's head from their own camera; it remains visible in the Editor overview.
+                if(player && r.bounds.max.y>135f) r.gameObject.layer=8;
                 if(customer && r.name.Contains("Apron")){r.enabled=false;continue;}
                 if(customer)
                 {
@@ -188,10 +191,10 @@ namespace AnythingElse.Editor
                     r.sharedMaterials=ms;
                 }
             }
-            PoseArms(model,customer?"Customer":"Barista",customer?73:55);
+            PoseArms(model,customer?"Customer":"Barista",customer?73:8,player);
             Bounds bounds=BoundsOf(model);float scale=1.76f/bounds.size.y;
             wrapper.transform.localScale=Vector3.one*scale;
-            model.transform.position-=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z)*scale;
+            model.transform.position-=new Vector3(bounds.center.x,bounds.min.y,0)*scale;
             wrapper.transform.position=position;wrapper.transform.rotation=Quaternion.Euler(0,yaw,0);
             return wrapper;
         }
@@ -200,36 +203,85 @@ namespace AnythingElse.Editor
             var bounds=new Bounds();bool first=true;
             foreach(var r in go.GetComponentsInChildren<Renderer>())if(r.enabled){if(first){bounds=r.bounds;first=false;}else bounds.Encapsulate(r.bounds);}return bounds;
         }
-        static void PoseArms(GameObject model,string role,float angle)
+        static Quaternion ArmRotation(float side,float angle,bool player)
         {
-            // The supplied FBX has separate rigid meshes rather than a skeleton.
-            // Pose copies only; never edit its imported meshes or the original FBX.
+            return player?Quaternion.Euler(0,-side*78,0)*Quaternion.Euler(0,0,-side*angle):Quaternion.Euler(0,0,-side*angle);
+        }
+        static Mesh SaveMesh(Mesh mesh,string name)
+        {
+            mesh.name=name;
+            string path=Generated+"/Meshes/"+name+".asset";
+            var saved=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if(saved==null){AssetDatabase.CreateAsset(mesh,path);saved=mesh;}
+            else
+            {
+                // Refresh native vertex buffers as well as serialized data when rebuilding an existing pose.
+                saved.Clear();saved.indexFormat=mesh.indexFormat;saved.vertices=mesh.vertices;
+                saved.normals=mesh.normals;saved.uv=mesh.uv;saved.subMeshCount=mesh.subMeshCount;
+                for(int i=0;i<mesh.subMeshCount;i++)saved.SetTriangles(mesh.GetTriangles(i),i);
+                saved.RecalculateBounds();Object.DestroyImmediate(mesh);
+            }
+            EditorUtility.SetDirty(saved);return saved;
+        }
+        static void PoseArms(GameObject model,string role,float angle,bool player)
+        {
+            // Preserve the connected torso and fit clean sleeve openings over the rigid arm pose.
+            // All poses use mesh copies so the source FBX remains untouched.
             foreach(var filter in model.GetComponentsInChildren<MeshFilter>(true))
             {
                 var r=filter.GetComponent<Renderer>();if(r==null || !r.enabled)continue;
                 string n=filter.name;
                 bool shirt=n.StartsWith("GEO_Shirt_Main");
-                bool limb=n.Contains("Arm_Hand") || n.Contains("Nail_Finger") || n.Contains("Tattoo") || n.Contains("Bracelet") || n.Contains("Shirt_Cuff");
+                bool limb=n.Contains("Arm_Hand") || n.Contains("Nail_Finger") || n.Contains("Tattoo");
                 if(!shirt && !limb)continue;
                 var source=filter.sharedMesh;if(source==null)continue;
-                var posed=Object.Instantiate(source);posed.name=role+"_"+n;
+                var posed=Object.Instantiate(source);
                 var vertices=posed.vertices;
                 for(int i=0;i<vertices.Length;i++)
                 {
-                    Vector3 p=filter.transform.TransformPoint(vertices[i]);
+                    Vector3 p=filter.transform.TransformPoint(vertices[i]);float side=p.x<0?-1:1;
                     float weight=shirt?Mathf.SmoothStep(0,1,Mathf.InverseLerp(12.5f,20f,Mathf.Abs(p.x))):1;
-                    float side=p.x<0?-1:1;
                     var pivot=new Vector3(side*16,124.5f,0);
-                    Vector3 bent=pivot+Quaternion.Euler(0,0,-side*angle)*(p-pivot);
+                    Vector3 bent=pivot+ArmRotation(side,angle,player)*(p-pivot);
+                    if(player) { float reach=Mathf.SmoothStep(0,1,Mathf.InverseLerp(16,65,Mathf.Abs(p.x)));bent.y-=5f*reach;bent.z+=30f*reach; }
                     vertices[i]=filter.transform.InverseTransformPoint(Vector3.Lerp(p,bent,weight));
                 }
-                posed.vertices=vertices;posed.RecalculateNormals();posed.RecalculateBounds();
-                string path=Generated+"/Meshes/"+posed.name+".asset";
-                var saved=AssetDatabase.LoadAssetAtPath<Mesh>(path);
-                if(saved==null){AssetDatabase.CreateAsset(posed,path);saved=posed;}
-                else{EditorUtility.CopySerialized(posed,saved);Object.DestroyImmediate(posed);}
-                filter.sharedMesh=saved;EditorUtility.SetDirty(saved);
+                posed.vertices=vertices;
+                posed.RecalculateNormals();posed.RecalculateBounds();
+                filter.sharedMesh=SaveMesh(posed,role+"_"+n);
+                r.ResetBounds();
             }
+            foreach(float side in new[]{-1f,1f})
+                Sleeve(model,role,side,angle,player);
+        }
+        static void Sleeve(GameObject model,string role,float side,float angle,bool player)
+        {
+            Vector3 a=new Vector3(side*14f,124.5f,0);
+            Vector3 pivot=new Vector3(side*16,124.5f,0);
+            Vector3 b=pivot+ArmRotation(side,angle,player)*new Vector3(side*12.5f,0,0);
+            Vector3 axis=(b-a).normalized;
+            Vector3 u=Vector3.Cross(axis,Vector3.forward).normalized;
+            Vector3 v=Vector3.Cross(axis,u).normalized;
+            const int segments=24;
+            float[] lengths={0,.25f,.85f,1};float[] radii={7.3f,7.3f,6.1f,6.0f};
+            var vertices=new List<Vector3>();var triangles=new List<int>();
+            for(int ring=0;ring<lengths.Length;ring++)
+                for(int i=0;i<=segments;i++)
+                {
+                    float theta=2*Mathf.PI*i/segments;
+                    Vector3 p=Vector3.Lerp(a,b,lengths[ring])+(u*Mathf.Cos(theta)+v*Mathf.Sin(theta))*radii[ring];
+                    vertices.Add(model.transform.InverseTransformPoint(p));
+                }
+            for(int ring=0;ring<lengths.Length-1;ring++)for(int i=0;i<segments;i++)
+            {
+                int x=ring*(segments+1)+i;int y=x+segments+1;
+                triangles.Add(x);triangles.Add(x+1);triangles.Add(y);
+                triangles.Add(x+1);triangles.Add(y+1);triangles.Add(y);
+            }
+            var mesh=new Mesh();mesh.SetVertices(vertices);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+            var go=new GameObject("Fitted sleeve "+(side<0?"left":"right"),typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(model.transform,false);
+            go.GetComponent<MeshFilter>().sharedMesh=SaveMesh(mesh,role+"_FittedSleeve_"+(side<0?"L":"R"));
+            go.GetComponent<MeshRenderer>().sharedMaterial=player?Mat("Player ivory sleeves","E3DFC7"):Mat("Customer dusty blue shirt","6D8990");
         }
         static void Lighting()
         {

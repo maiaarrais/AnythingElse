@@ -1,0 +1,55 @@
+{
+  "type": "client",
+  "name": "confirm_customer_choice",
+  "description": "Update the order ticket only after the AI customer explicitly confirms a detail aloud. Pass a complete current snapshot and the confirming customer words.",
+  "expects_response": true,
+  "response_timeout_secs": 10,
+  "parameters": [
+    {
+      "id": "drink",
+      "type": "string",
+      "description": "Only the customer-confirmed drink; empty if none.",
+      "dynamic_variable": "",
+      "constant_value": "",
+      "required": true,
+      "value_type": "llm_prompt"
+    },
+    {
+      "id": "size",
+      "type": "string",
+      "description": "Only the size confirmed for the current drink. Empty while unknown.",
+      "dynamic_variable": "",
+      "constant_value": "",
+      "required": true,
+      "value_type": "llm_prompt"
+    },
+    {
+      "id": "outcome",
+      "type": "string",
+      "description": "Outcome: open, accepted, waiting, or left. accepted requires confirmed drink and size.",
+      "dynamic_variable": "",
+      "constant_value": "",
+      "required": true,
+      "value_type": "llm_prompt"
+    },
+    {
+      "id": "evidence",
+      "type": "string",
+      "description": "The exact words the customer spoke to confirm this snapshot.",
+      "dynamic_variable": "",
+      "constant_value": "",
+      "required": true,
+      "value_type": "llm_prompt"
+    }
+  ],
+  "dynamic_variables": {
+    "dynamic_variable_placeholders": {}
+  },
+  "assignments": [],
+  "interruption_mode": "allow",
+  "pre_tool_speech": "auto",
+  "tool_call_sound": null,
+  "tool_call_sound_behavior": "auto",
+  "execution_mode": "immediate",
+  "response_mocks": []
+}

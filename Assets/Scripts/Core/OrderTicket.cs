@@ -16,7 +16,9 @@ namespace AnythingElse
         public string Size { get; private set; } = "";
         public string Outcome { get; private set; } = "open";
         public string Evidence { get; private set; } = "";
-        public bool Finished => Outcome != "open";
+        // An order can be amended after confirmation or an agreement to wait.
+        // Only leaving closes this encounter.
+        public bool Finished => Outcome == "left";
         public event Action Changed;
         public void Reset()
         {
@@ -40,6 +42,8 @@ namespace AnythingElse
             if (drink == "" && size != "") { error = "A size needs a confirmed drink"; return false; }
             if (outcome == "accepted" && (drink == "" || size == "")) { error = "Ask for the missing drink or size before completing the ticket"; return false; }
             if (outcome == "waiting" && drink == "") { error = "Confirm a drink before agreeing to wait"; return false; }
+            // A cancellation keeps the already confirmed order for the no-sale receipt.
+            if (outcome == "left" && drink == "") { drink = Drink; size = Size; }
             // Complete snapshots replace prior details, including clearing an old size.
             if (Drink == drink && Size == size && Outcome == outcome && Evidence == evidence) return true;
             Drink = drink; Size = size; Outcome = outcome; Evidence = evidence;

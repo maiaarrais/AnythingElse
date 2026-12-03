@@ -12,6 +12,9 @@ namespace AnythingElse
         public int RecognizedTurns { get; private set; }
         public int CustomerTurns { get; private set; }
         public bool HeardCustomerAudio { get; private set; }
+        public int TicketUpdates { get; private set; }
+        public string TicketToolStatus { get; private set; } = "No customer confirmation yet.";
+        public string ReplyTiming => GetComponent<VoiceTimingProbe>()?.Latest ?? "No timing sample yet";
         AudioClip speakerTestClip;
         AudioClip microphoneTestClip;
         readonly float[] microphoneSamples = new float[256];
@@ -143,6 +146,7 @@ namespace AnythingElse
         VoiceTimingProbe timing;
         public bool SessionActive => connecting || conversation != null;
         public bool IsConnected => conversation != null;
+        public bool CustomerIsSpeaking => conversation != null && (conversation.Mode == Mode.Speaking || CustomerAudioLevel > .001f);
         public const string Availability = "Speak to the customer · headphones recommended";
         void Start()
         {
@@ -163,6 +167,9 @@ namespace AnythingElse
             if (SessionActive || requestingMicrophone) return;
             if (string.IsNullOrWhiteSpace(agentId)) { Encounter.Status = "Enter a customer agent ID."; return; }
             StopMicrophoneTest();
+            Encounter.RestartEncounter();
+            TicketUpdates = 0;
+            TicketToolStatus = "Waiting for the customer’s ticket tool.";
             connecting = true;
             timing?.ResetProbe();
             RecognizedTurns = CustomerTurns = 0;
@@ -185,17 +192,17 @@ namespace AnythingElse
                 var started = await Conversation.StartSessionAsync(new ConversationOptions
                 { AgentId = agentId.Trim(), OutputAudioSource = VoiceSource });
                 if (attempt != generation || this == null) { await started.EndSession(); return; }
-                try
-                {
-                    if (SelectedMicrophone != null)
-                        await started.ChangeInputDevice(new InputDeviceConfig(InputDeviceId: SelectedMicrophone));
-                    await started.SetMicMuted(false);
-                }
-                catch { await started.EndSession(); throw; }
-                if (attempt != generation || this == null) { await started.EndSession(); return; }
                 conversation = started;
                 conversation.SetVolume(1f);
-                conversation.RegisterTool<TicketUpdate, string>("confirm_customer_choice", update => Encounter.ConfirmCustomerChoice(update));
+                conversation.RegisterTool<TicketUpdate, string>("confirm_customer_choice", update =>
+                {
+                    if (attempt != generation) return "Rejected: this encounter has restarted.";
+                    string result = Encounter.ConfirmCustomerChoice(update);
+                    bool rejected = result.StartsWith("Rejected:", StringComparison.Ordinal);
+                    if (!rejected) TicketUpdates++;
+                    TicketToolStatus = rejected ? result : "Customer confirmation received · " + TicketUpdates;
+                    return result;
+                });
                 conversation.UserTranscriptReceived += args =>
                 {
                     if (attempt != generation) return;
@@ -221,7 +228,15 @@ namespace AnythingElse
                     conversation = null;
                     Encounter.Status = "Voice disconnected: " + details.Reason;
                 };
-                Encounter.Status = conversation.Mode == Mode.Speaking ? "Customer speaking…" : "Connected — speak to the customer.";
+                try
+                {
+                    if (SelectedMicrophone != null)
+                        await started.ChangeInputDevice(new InputDeviceConfig(InputDeviceId: SelectedMicrophone));
+                    await started.SetMicMuted(false);
+                }
+                catch { conversation = null; await started.EndSession(); throw; }
+                if (attempt != generation || this == null || conversation != started) { await started.EndSession(); return; }
+                Encounter.Status = started.Mode == Mode.Speaking ? "Customer speaking…" : "Connected — speak to the customer.";
             }
             catch (Exception ex)
             { if (attempt == generation && this != null) Encounter.Status = "Could not connect: " + ex.Message; }
@@ -239,6 +254,7 @@ namespace AnythingElse
 #else
         public bool SessionActive => false;
         public bool IsConnected => false;
+        public bool CustomerIsSpeaking => false;
         public const string Availability = "Voice setup required";
         public void StartVoice(string agentId) { Encounter.Status = Availability; }
         public void StopVoice() { }

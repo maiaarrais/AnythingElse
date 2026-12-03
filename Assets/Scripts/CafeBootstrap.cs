@@ -100,8 +100,8 @@ namespace AnythingElse
             GUILayout.EndArea();
             if(showVoiceSettings && voice!=null)
             {
-                Panel(new Rect(24,348,960,262),new Color(.12f,.2f,.16f,.97f));
-                GUILayout.BeginArea(new Rect(38,358,932,242));
+                Panel(new Rect(24,318,960,292),new Color(.12f,.2f,.16f,.97f));
+                GUILayout.BeginArea(new Rect(38,328,932,272));
                 GUILayout.Label("VOICE SETTINGS",new GUIStyle(small){fontStyle=FontStyle.Bold});
                 GUILayout.BeginHorizontal();GUI.enabled=!voice.SessionActive&&!voice.TestingMicrophone;
                 if(GUILayout.Button("Input: "+voice.MicrophoneName,GUILayout.Width(460)))voice.NextMicrophone();
@@ -112,6 +112,7 @@ namespace AnythingElse
                 GUILayout.EndHorizontal();
                 GUILayout.Label(MacMicrophonePermission.Status+" · "+voice.MicrophoneDiagnostic,quiet);
                 GUILayout.Label("Microphone "+Meter(voice.MicrophoneMeterLevel,1f)+"    Customer audio "+Meter(voice.CustomerAudioLevel)+"    Recognized turns: "+voice.RecognizedTurns,quiet);
+                GUILayout.Label(voice.TicketToolStatus+" · "+voice.ReplyTiming,quiet);
                 GUILayout.BeginHorizontal();GUILayout.Label("Agent ID",GUILayout.Width(70));agentId=GUILayout.TextField(agentId);GUILayout.EndHorizontal();
                 showCaptions=GUILayout.Toggle(showCaptions,"Show conversation captions");
                 if(showCaptions)
