@@ -35,7 +35,9 @@ The dependency-free .NET 10 harness checks ticket invariants. It does not test U
 
 ## Audio
 
-Assign a doorbell WAV and printer WAV to the runtime `CafeEncounter` component, or add that component in edit mode and assign clips there for persistence. Both clips are optional and currently absent. There is no claim that a Stable Audio Open asset has already been generated. Follow `Docs/REPORT.md` for generation evidence.
+The encounter loads the doorbell and outcome WAVs from `Assets/Resources/CafeAudio`. Restart (including Start voice) plays the synthesized doorbell. A complete accepted order plays `PrinterConfirmed.wav`. Incomplete orders and waiting stay silent. A customer leaving without buying plays `OrderCancelled.wav` and retains NO SALE on the ticket. Repeated confirmations of the same drink and size do not reprint; a confirmed amendment does. Restart permits a new ticket for the same order. Inspector clip assignments override the defaults.
+
+The two outcome clips were generated offline with ElevenLabs Sound Effects v3 and exported as unedited WAVs. They require no API calls during gameplay. Prompts and generation settings are preserved in `Docs/AudioGeneration.json`; the doorbell remains deterministically synthesized. Order confirmation represents agreement on drink and size, not payment or serving a drink.
 
 Official SDK reference: https://elevenlabs.io/docs/eleven-agents/libraries/unity
 
@@ -112,3 +114,38 @@ Choice-driven encounter (December 3, 2026): Customer1 has the `confirm_customer_
 The customer nods at order confirmation, moves aside when agreeing to wait, and moves away after a farewell when leaving. Departure uses a simple transform motion because the supplied character is unrigged. The customer disappears outside the counter area and voice disconnects; Restart restores position, visibility, and a blank ticket. Full walking or facial animation is not implemented. In Play mode, Anything Else → Check customer scene reactions verifies these transitions locally without contacting ElevenLabs. Test outcomes describe the scene contract, not required dialogue or forced agent choices.
 
 Voice settings shows confirmation-tool status and a level-based estimated reply gap. A spoken response without a ticket update indicates a tool/configuration issue; do not fill the ticket by searching the barista transcript for keywords. Automated state checks cover both branches, but each published-agent path still needs a live microphone run. The dashboard currently uses Realtime mode, Eleven Realtime v1 Max, with Emma; report the actual speech pipeline rather than assuming a separate ASR/LLM/TTS stack.
+
+
+## Speech animation, cash register and coffee service
+
+The authored scene includes a cash register with the current drink/size and service status. After the customer confirms a complete order, a labelled takeaway cup appears on the pickup mat. Collect exact cash with **P** or the Collect button, then press **E** or click Serve to hand it over. Paid complete orders marked accepted or waiting are eligible; unpaid, incomplete, cancelled and already served orders cannot be served. The cup size and label follow the latest confirmed ticket.
+
+The handoff raises a rigid arm assembly and moves the cup to the receiving hand over 1.2 seconds. The ticket marks SERVED and locks the delivered order, while the customer receives a contextual game-state update through the existing ElevenLabs session. After a short pause and any current speech, the customer departs with the cup. Restart restores the customer and arm, removes the delivered cup, and clears the ticket. Payment now uses a simulated exact-cash exchange. Making change, drink preparation and a skeletal walk cycle are not implemented.
+
+`CafeSpeechAnimation` uses the customer's output audio level to smoothly open a small stylized mouth opening and returns to the supplied smile in silence. The static FBX has separate mouth meshes; this is amplitude-driven animation, not phoneme/viseme lip sync. The original FBX is unchanged.
+
+Use **Anything Else → Add register and coffee service** in edit mode to rebuild just these scene props. In Play mode, **Anything Else → Check speech animation and service** runs the offline integration check; it must not interrupt a live voice session. Checks cover opening/closing the mouth, the visible cup and register, handoff, departure, and restart. A fresh live conversation is still needed to assess natural lip timing and the agent's reaction to delivery.
+
+
+## Little Café scene corrections
+
+The visible café name is **Little Café**, including the receipt HUD, cash register and menu generator. The decorative red mug and its coffee surface are hidden. The register was brought 0.34 metres toward the barista and shifted inward so its drawer and display remain in frame.
+
+The customer's torso uses the original shirt geometry with the outstretched sleeve regions trimmed, fitted short sleeves and recessed shoulder joins. This avoids deforming the torso when lowering the T-pose arms. The receiving sleeve follows the handoff arm. The source character FBX is unchanged. **Anything Else → Fix Little Café scene** reapplies these targeted changes in edit mode without rebuilding the room.
+
+
+## Cash payment and refunds
+
+After a complete confirmed order, **P / Collect** records the menu total and animates a cash token into the opening register drawer. Once the drawer closes, **E / Serve** becomes available. Menu prices are flat for the current prototype: latte $4.50 and drip $2.75 for all sizes; no tax, surcharges, tips or change calculation. This is entirely in-game currency. The register mechanism sound is locally synthesized and is not an ElevenLabs-generated effect.
+
+A customer can still change their mind after paying. A changed drink or size invalidates the old payment and requires its exact amount to be returned with **R / Return** before a new charge or coffee handoff. A customer cancelling a paid order waits for the refund before departing. Invalid tool updates do not change payment state; duplicate payments, refunds and delivery are rejected. Restart clears this encounter's simulated payment, pending refund, drawer and cash token. Keyboard shortcuts pause while Voice settings is open.
+
+Payment/refund completion sends the active ElevenLabs session a contextual world-state update. It does not fabricate spoken barista dialogue or use the customer's generated text as proof of payment. A live microphone run is still required to judge the agent's response to those updates. **Anything Else → Check payment and refunds** runs the offline Play-mode integration check; run it separately from the service check and with no active voice conversation.
+
+## Planned customer variety
+
+Use the CUSTOMER selector before starting voice. Rae is a rushed commuter, Camille is a friendly regular, Jules is indecisive with a $3 budget, and Noor is particular about a large latte. The profiles share Customer1 and its Emma voice, with distinct clothing/hair palettes on the supplied character model. Each fresh session sends six DynamicVariables: customer_name, customer_personality, customer_situation, preferred_drink, preferred_size and customer_budget. The published prompt in CustomerPrompt.txt references these variables. Profiles influence decisions without prescribing acceptance, waiting or cancellation.
+
+After service, the customer finishes the handoff, gives a brief farewell and leaves. Unity allows a short speech pause, with a six-second maximum before starting departure; new speech cannot freeze an exit already in progress. Pending refunds and handoff completion still block departure. A clear barista goodbye ending an unserved encounter is interpreted by the agent, which is instructed to confirm cancellation through the ticket tool and wait for any refund. After she leaves and the voice session closes, Next customer cycles profiles; the selector can also choose one directly.
+
+Reference: https://elevenlabs.io/docs/eleven-agents/customization/personalization

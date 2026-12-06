@@ -11,13 +11,35 @@ namespace AnythingElse
         public bool showDevelopmentChecks;
         [SerializeField] private string agentId = "agent_6501m7vj3ccbfnxa8wyvkvpvw0b5";
         Vector2 transcriptScroll;
+        [SerializeField] int customerIndex;
+        bool showCustomerPicker;
+        CafeCustomerStyle customerStyle;
+        public CustomerProfile SelectedCustomer => CustomerProfiles.All[Mathf.Clamp(customerIndex,0,CustomerProfiles.All.Count-1)];
+        bool CanChooseCustomer => GetComponent<CustomerVoiceBridge>() == null || !GetComponent<CustomerVoiceBridge>().SessionActive;
+        public void ChooseCustomer(int index)
+        {
+            if(!CanChooseCustomer)return;
+            customerIndex=Mathf.Clamp(index,0,CustomerProfiles.All.Count-1);
+            encounter.RestartEncounter();
+            customerStyle?.Apply(SelectedCustomer);
+            encounter.Status=SelectedCustomer.Name+" is ready. Start voice and greet the customer.";
+            showCustomerPicker=false;
+        }
         bool showCaptions;
         bool showVoiceSettings;
+        public bool VoiceSettingsOpen => showVoiceSettings;
         void Start()
         {
             if (encounter == null) encounter = gameObject.AddComponent<CafeEncounter>();
             if (baristaCamera == null) BuildScene();
             encounter.RestartEncounter();
+            var customer=FindAnyObjectByType<CafeCustomerPresence>();
+            if(customer!=null)
+            {
+                customerStyle=customer.GetComponent<CafeCustomerStyle>();
+                if(customerStyle==null)customerStyle=customer.gameObject.AddComponent<CafeCustomerStyle>();
+                customerStyle.Apply(SelectedCustomer);
+            }
         }
         public void BuildScene()
         {
@@ -80,12 +102,29 @@ namespace AnythingElse
             Panel(new Rect(20,20,300,78),new Color(.12f,.2f,.16f,.85f));
             GUI.Label(new Rect(34,26,290,35),"ANYTHING ELSE?",title);
             GUI.Label(new Rect(35,62,280,25),"MONTRÉAL  /  YOU ARE THE BARISTA",quiet);
+            Panel(new Rect(20,110,300,82),new Color(.12f,.2f,.16f,.9f));
+            GUI.Label(new Rect(34,118,272,24),"CUSTOMER",quiet);
+            GUI.enabled=CanChooseCustomer;
+            if(GUI.Button(new Rect(34,146,272,30),SelectedCustomer.Name+" · "+SelectedCustomer.Label+"  ▾"))showCustomerPicker=!showCustomerPicker;
+            GUI.enabled=true;
+            if(showCustomerPicker && CanChooseCustomer)
+            {
+                Panel(new Rect(20,198,300,CustomerProfiles.All.Count*36+12),new Color(.12f,.2f,.16f,.98f));
+                for(int i=0;i<CustomerProfiles.All.Count;i++)
+                    if(GUI.Button(new Rect(28,204+i*36,284,30),CustomerProfiles.All[i].Name+" · "+CustomerProfiles.All[i].Label))ChooseCustomer(i);
+            }
             Panel(new Rect(1010,24,246,288),cream);
             var ticketText=new GUIStyle(small){normal={textColor=ink}};
-            GUI.Label(new Rect(1028,39,212,24),"CAFÉ DU COIN   /   001",new GUIStyle(ticketText){fontSize=13,fontStyle=FontStyle.Bold});
+            GUI.Label(new Rect(1028,39,212,24),"LITTLE CAFÉ   /   001",new GUIStyle(ticketText){fontSize=13,fontStyle=FontStyle.Bold});
             Panel(new Rect(1028,73,210,1),new Color(.5f,.48f,.4f,.5f));
-            GUI.Label(new Rect(1028,92,210,152),encounter.Ticket.Display,new GUIStyle(ticketText){fontSize=18});
+            GUI.Label(new Rect(1028,92,210,152),encounter.Ticket.Display,new GUIStyle(ticketText){fontSize=16});
             if(GUI.Button(new Rect(1028,265,210,30),"Restart encounter")) encounter.RestartEncounter();
+            if(encounter.Ticket.Finished && CanChooseCustomer && GUI.Button(new Rect(1028,306,210,30),"Next customer →"))ChooseCustomer((customerIndex+1)%CustomerProfiles.All.Count);
+            var payment=GetComponent<CafePayment>();
+            if(payment!=null && payment.CanRefund && GUI.Button(new Rect(405,553,360,42),"Return "+OrderTicket.Money(encounter.Ticket.RefundDueCents)+"  [R]"))payment.RefundPayment();
+            else if(payment!=null && payment.CanCollect && GUI.Button(new Rect(405,553,360,42),"Collect "+OrderTicket.Money(encounter.Ticket.TotalCents)+"  [P]"))payment.CollectPayment();
+            var service=GetComponent<CafeServiceStation>();
+            if(service!=null && service.CanServe && GUI.Button(new Rect(405,553,360,42),"Serve "+encounter.Ticket.Size+" "+(encounter.Ticket.Drink=="drip"?"drip coffee":"latte")+"  [E]"))service.ServeCoffee();
             var voice=GetComponent<CustomerVoiceBridge>();
             Panel(new Rect(24,620,960,76),new Color(.12f,.2f,.16f,.93f));
             GUILayout.BeginArea(new Rect(38,628,932,62));

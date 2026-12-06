@@ -12,7 +12,9 @@ namespace AnythingElse
         bool[] visibleAtStart;
         string outcome = "open";
         float changedAt;
+        readonly DepartureGate departure = new DepartureGate();
         bool departed;
+        public bool Departed => departed;
         public string Reaction { get; private set; } = "At the counter";
         void Start()
         {
@@ -31,11 +33,12 @@ namespace AnythingElse
         }
         void React()
         {
-            string next = encounter.Ticket.Outcome;
+            string next = encounter.Ticket.Served ? "served" : encounter.Ticket.Outcome;
             if (next == outcome) return;
             outcome = next;
             changedAt = Time.time;
-            Reaction = outcome == "left" ? "Leaving without a purchase"
+            departure.Reset();
+            Reaction = outcome == "served" ? "Receiving the coffee" : outcome == "left" ? "Leaving without a purchase"
                 : outcome == "waiting" ? "Waiting beside the counter"
                 : outcome == "accepted" ? "Order confirmed at the counter" : "Discussing the order";
         }
@@ -46,6 +49,7 @@ namespace AnythingElse
                 for (int i = 0; i < appearance.Length; i++)
                     if (appearance[i] != null) appearance[i].enabled = visibleAtStart[i];
             departed = false;
+            departure.Reset();
             outcome = "open";
             Reaction = "At the counter";
         }
@@ -53,10 +57,14 @@ namespace AnythingElse
         {
             if (encounter == null || departed) return;
             float elapsed = Time.time - changedAt;
-            if (outcome == "left")
+            if (outcome == "left" || outcome == "served")
             {
-                // Let the farewell finish before moving the spatial voice away.
-                if (elapsed < .75f || (voice != null && voice.CustomerIsSpeaking)) return;
+                var payment = encounter.GetComponent<CafePayment>();
+                var service = encounter.GetComponent<CafeServiceStation>();
+                bool ready = encounter.Ticket.RefundDueCents == 0 && (payment == null || !payment.Busy)
+                    && (outcome != "served" || service == null || service.HandoffComplete);
+                if (!departure.ShouldLeave(Time.unscaledTime, ready, voice != null && voice.CustomerIsSpeaking)) return;
+                Reaction = outcome == "served" ? "Leaving with the coffee" : "Leaving without a purchase";
                 var exit = counterPosition + new Vector3(-3.5f, 0, 3.8f);
                 var direction = exit - transform.position;
                 transform.position = Vector3.MoveTowards(transform.position, exit, Time.deltaTime * 1.45f);
@@ -68,7 +76,8 @@ namespace AnythingElse
                     foreach (var r in appearance) if (r != null && r.enabled) r.enabled = false;
                     departed = true;
                     if (voice != null) voice.StopVoice();
-                    encounter.Status = "Customer left without a purchase. Restart to meet another customer.";
+                    encounter.Status = outcome == "served" ? "Coffee served. Customer left with the order. Restart for another customer."
+                        : "Customer left without a purchase. Restart to meet another customer.";
                 }
                 return;
             }

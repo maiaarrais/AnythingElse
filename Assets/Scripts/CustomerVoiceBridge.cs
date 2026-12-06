@@ -188,9 +188,9 @@ namespace AnythingElse
                 if (attempt != generation || this == null) return;
                 EnablePlayback();
                 Encounter.Status = "Connecting to customer…";
-                // The server's published prompt, first message and voice are used unchanged.
+                // One published prompt is personalized with the selected customer at session start.
                 var started = await Conversation.StartSessionAsync(new ConversationOptions
-                { AgentId = agentId.Trim(), OutputAudioSource = VoiceSource });
+                { AgentId = agentId.Trim(), OutputAudioSource = VoiceSource, DynamicVariables = GetComponent<CafeBootstrap>().SelectedCustomer.Variables() });
                 if (attempt != generation || this == null) { await started.EndSession(); return; }
                 conversation = started;
                 conversation.SetVolume(1f);
@@ -218,7 +218,7 @@ namespace AnythingElse
                 conversation.ModeChanged += mode =>
                 {
                     if (attempt == generation)
-                        Encounter.Status = mode == Mode.Speaking ? "Customer speaking…" : "Listening — your turn.";
+                        Encounter.Status = Encounter.Ticket.Served ? "Coffee received — customer is saying goodbye." : mode == Mode.Speaking ? "Customer speaking…" : "Listening — your turn.";
                 };
                 conversation.ErrorOccurred += message =>
                 { if (attempt == generation) Encounter.Status = "Voice error: " + message; };
@@ -242,6 +242,18 @@ namespace AnythingElse
             { if (attempt == generation && this != null) Encounter.Status = "Could not connect: " + ex.Message; }
             finally { if (attempt == generation) connecting = false; }
         }
+        public void NotifyPayment(bool refunded, int cents, string paidDescription)
+        {
+            if (conversation == null) return;
+            conversation.SendContextualUpdate(refunded
+                ? "Game state: the barista has returned your previous " + OrderTicket.Money(cents) + " cash payment. You have been refunded. If you changed your order, the new order still needs its own payment. If you chose to leave, you can now leave without a purchase."
+                : "Game state: you have paid exactly " + OrderTicket.Money(cents) + " in cash for the " + paidDescription + ". The barista has collected it. Current ticket and payment state: " + Encounter.Ticket.Display + ". If this order changed, its refund must be returned. You have not received the coffee yet. This is a world-state update, not a spoken barista message.");
+        }
+        public void NotifyCoffeeServed()
+        {
+            if (conversation == null) return;
+            conversation.SendContextualUpdate("Game state: the barista has physically handed you your confirmed " + Encounter.Ticket.Size + " " + Encounter.Ticket.Drink + ". You have received the coffee. Give at most one short thank-you or farewell, then let this encounter end. Do not reconfirm the order or call confirm_customer_choice with left: that is for a cancelled sale. The paid order is served and cannot be changed. This is a world-state update, not a spoken barista message.");
+        }
         public void StopVoice()
         {
             generation++; connecting = false;
@@ -258,6 +270,8 @@ namespace AnythingElse
         public const string Availability = "Voice setup required";
         public void StartVoice(string agentId) { Encounter.Status = Availability; }
         public void StopVoice() { }
+        public void NotifyCoffeeServed() { }
+        public void NotifyPayment(bool refunded, int cents, string paidDescription) { }
 #endif
         void OnDestroy()
         {

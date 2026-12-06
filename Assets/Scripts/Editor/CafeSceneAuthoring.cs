@@ -44,6 +44,7 @@ namespace AnythingElse.Editor
             boot.cafePrefab=cafePrefab;
             var cafe=Object.Instantiate(cafePrefab,root);cafe.name="Tiny Café — original Blender furnishings";
             StripStudio(cafe);
+            foreach(var t in cafe.GetComponentsInChildren<Transform>(true)) if(t.name=="GEO_Mug" || t.name=="GEO_Coffee_Surface")t.gameObject.SetActive(false);
             // Move the existing seating into the public side of the counter.
             Move(cafe,"GEO_Nook_Table",new Vector3(.1f,0,5.3f));
             Move(cafe,"GEO_Chair_L",new Vector3(.1f,0,5.3f));Move(cafe,"GEO_Chair_R",new Vector3(.1f,0,5.3f));
@@ -63,6 +64,7 @@ namespace AnythingElse.Editor
 
             Lighting();
 
+            CafeServiceAuthoring.Build();
             EditorUtility.SetDirty(boot);EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();EditorSceneManager.SaveScene(scene);
             Render(camera,"Library/AnythingElse/cafe-player-view.png");
@@ -146,7 +148,7 @@ namespace AnythingElse.Editor
             // Wall menu reads naturally behind the customer, clear of their head.
             Box("Menu frame",new Vector3(-2.65f,2.08f,6.42f),new Vector3(1.56f,1.44f,.08f),wood);
             Box("Menu chalkboard",new Vector3(-2.65f,2.08f,6.365f),new Vector3(1.43f,1.31f,.04f),dark);
-            Text("Menu title","CAFÉ DU COIN",new Vector3(-2.65f,2.52f,6.33f),.09f,Hex("EFE5CA"));
+            Text("Menu title","LITTLE CAFÉ",new Vector3(-2.65f,2.52f,6.33f),.09f,Hex("EFE5CA"));
             Text("Coffee menu","ESPRESSO     3.00\nLATTE              4.50\nFILTRE             2.75\n\nFAIT AVEC AMOUR",new Vector3(-2.65f,2.02f,6.33f),.065f,Hex("DFD8C3"));
 
             // Pendants create a ceiling line without hiding the room in the overview.
@@ -198,6 +200,30 @@ namespace AnythingElse.Editor
             wrapper.transform.position=position;wrapper.transform.rotation=Quaternion.Euler(0,yaw,0);
             return wrapper;
         }
+        public static void RepairCustomerUpperBody()
+        {
+            var customer=Object.FindAnyObjectByType<CafeCustomerPresence>();
+            if(customer==null)throw new InvalidOperationException("Customer is missing.");
+            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/Barista_Character_Model.fbx");
+            var source=Object.Instantiate(prefab);source.name="Temporary original character pose";
+            try
+            {
+                PoseArms(source,"Customer",73,false);
+                var byName=new Dictionary<string,Mesh>();
+                foreach(var f in source.GetComponentsInChildren<MeshFilter>(true))
+                    if(f.name.StartsWith("GEO_Shirt_Main"))byName[f.name]=f.sharedMesh;
+                foreach(var f in customer.GetComponentsInChildren<MeshFilter>(true))
+                    if(byName.TryGetValue(f.name,out var mesh)){f.sharedMesh=mesh;f.GetComponent<Renderer>().ResetBounds();EditorUtility.SetDirty(f);}
+                var sleeves=new List<GameObject>();
+                foreach(var t in customer.GetComponentsInChildren<Transform>(true))if(t.name.StartsWith("Fitted sleeve") || t.name.StartsWith("Fitted shoulder"))sleeves.Add(t.gameObject);
+                foreach(var sleeve in sleeves)Object.DestroyImmediate(sleeve);
+                var target=customer.transform.Find("Customer model — adapted from supplied character");
+                foreach(var t in source.GetComponentsInChildren<Transform>(true))
+                    if(t.name.StartsWith("Fitted sleeve") || t.name.StartsWith("Fitted shoulder"))Object.Instantiate(t.gameObject,target,false).name=t.name;
+                EditorUtility.SetDirty(customer);
+            }
+            finally {Object.DestroyImmediate(source);}
+        }
         static Bounds BoundsOf(GameObject go)
         {
             var bounds=new Bounds();bool first=true;
@@ -235,12 +261,13 @@ namespace AnythingElse.Editor
                 bool limb=n.Contains("Arm_Hand") || n.Contains("Nail_Finger") || n.Contains("Tattoo");
                 if(!shirt && !limb)continue;
                 var source=filter.sharedMesh;if(source==null)continue;
-                var posed=Object.Instantiate(source);
+                var posed=shirt && !player?TrimCustomerShirt(source,filter.transform):Object.Instantiate(source);
                 var vertices=posed.vertices;
                 for(int i=0;i<vertices.Length;i++)
                 {
                     Vector3 p=filter.transform.TransformPoint(vertices[i]);float side=p.x<0?-1:1;
-                    float weight=shirt?Mathf.SmoothStep(0,1,Mathf.InverseLerp(12.5f,20f,Mathf.Abs(p.x))):1;
+                    float weight=shirt?Mathf.SmoothStep(0,1,Mathf.InverseLerp(player?12.5f:17f,player?20f:25f,Mathf.Abs(p.x))):1;
+                    if(shirt && !player && p.y<115f)weight=0;
                     var pivot=new Vector3(side*16,124.5f,0);
                     Vector3 bent=pivot+ArmRotation(side,angle,player)*(p-pivot);
                     if(player) { float reach=Mathf.SmoothStep(0,1,Mathf.InverseLerp(16,65,Mathf.Abs(p.x)));bent.y-=5f*reach;bent.z+=30f*reach; }
@@ -254,6 +281,56 @@ namespace AnythingElse.Editor
             foreach(float side in new[]{-1f,1f})
                 Sleeve(model,role,side,angle,player);
         }
+        struct ShirtVertex
+        {
+            public Vector3 p,n; public Vector2 uv;
+            public static ShirtVertex Lerp(ShirtVertex a,ShirtVertex b,float t) => new ShirtVertex {p=Vector3.Lerp(a.p,b.p,t),n=Vector3.Lerp(a.n,b.n,t).normalized,uv=Vector2.Lerp(a.uv,b.uv,t)};
+        }
+        // Retain the original torso; replace only the T-pose sleeve extensions.
+        static Mesh TrimCustomerShirt(Mesh source,Transform space)
+        {
+            var positions=source.vertices;var normals=source.normals;var uvs=source.uv;
+            var vertices=new List<Vector3>();var outputNormals=new List<Vector3>();var outputUV=new List<Vector2>();
+            var lookup=new Dictionary<(Vector3,Vector3,Vector2),int>();
+            var mesh=new Mesh { name=source.name, indexFormat=IndexFormat.UInt32 };
+            var submeshes=new List<int[]>();
+            for(int sub=0;sub<source.subMeshCount;sub++)
+            {
+                var triangles=source.GetTriangles(sub);var result=new List<int>();
+                for(int t=0;t<triangles.Length;t+=3)
+                {
+                    var polygon=new List<ShirtVertex>();
+                    for(int j=0;j<3;j++){int i=triangles[t+j];polygon.Add(new ShirtVertex{p=positions[i],n=normals[i],uv=uvs.Length>i?uvs[i]:Vector2.zero});}
+                    foreach(float side in new[]{-1f,1f})
+                    {
+                        if(polygon.Count==0)break;
+                        var clipped=new List<ShirtVertex>();var previous=polygon[polygon.Count-1];
+                        float before=12.8f-side*space.TransformPoint(previous.p).x;
+                        foreach(var current in polygon)
+                        {
+                            float distance=12.8f-side*space.TransformPoint(current.p).x;
+                            if((distance>=0)!=(before>=0))clipped.Add(ShirtVertex.Lerp(previous,current,before/(before-distance)));
+                            if(distance>=0)clipped.Add(current);
+                            previous=current;before=distance;
+                        }
+                        polygon=clipped;
+                    }
+                    if(polygon.Count<3)continue;
+                    var indices=new List<int>();
+                    foreach(var v in polygon)
+                    {
+                        var key=(v.p,v.n,v.uv);
+                        if(!lookup.TryGetValue(key,out int index)){index=vertices.Count;lookup.Add(key,index);vertices.Add(v.p);outputNormals.Add(v.n);outputUV.Add(v.uv);}
+                        indices.Add(index);
+                    }
+                    for(int j=1;j<indices.Count-1;j++){result.Add(indices[0]);result.Add(indices[j]);result.Add(indices[j+1]);}
+                }
+                submeshes.Add(result.ToArray());
+            }
+            mesh.SetVertices(vertices);mesh.SetNormals(outputNormals);mesh.SetUVs(0,outputUV);mesh.subMeshCount=submeshes.Count;
+            for(int sub=0;sub<submeshes.Count;sub++)mesh.SetTriangles(submeshes[sub],sub);
+            mesh.RecalculateBounds();return mesh;
+        }
         static void Sleeve(GameObject model,string role,float side,float angle,bool player)
         {
             Vector3 a=new Vector3(side*14f,124.5f,0);
@@ -263,7 +340,7 @@ namespace AnythingElse.Editor
             Vector3 u=Vector3.Cross(axis,Vector3.forward).normalized;
             Vector3 v=Vector3.Cross(axis,u).normalized;
             const int segments=24;
-            float[] lengths={0,.25f,.85f,1};float[] radii={7.3f,7.3f,6.1f,6.0f};
+            float[] lengths={0,.25f,.85f,1};float[] radii=player?new[]{7.3f,7.3f,6.1f,6.0f}:new[]{5.5f,5.5f,5.1f,5.0f};
             var vertices=new List<Vector3>();var triangles=new List<int>();
             for(int ring=0;ring<lengths.Length;ring++)
                 for(int i=0;i<=segments;i++)
@@ -282,6 +359,14 @@ namespace AnythingElse.Editor
             var go=new GameObject("Fitted sleeve "+(side<0?"left":"right"),typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(model.transform,false);
             go.GetComponent<MeshFilter>().sharedMesh=SaveMesh(mesh,role+"_FittedSleeve_"+(side<0?"L":"R"));
             go.GetComponent<MeshRenderer>().sharedMaterial=player?Mat("Player ivory sleeves","E3DFC7"):Mat("Customer dusty blue shirt","6D8990");
+            if(!player)
+            {
+                var shoulder=GameObject.CreatePrimitive(PrimitiveType.Sphere);shoulder.name="Fitted shoulder "+(side<0?"left":"right");
+                shoulder.transform.SetParent(model.transform,false);shoulder.transform.position=new Vector3(side*14,124.5f,.5f);
+                var scale=model.transform.lossyScale;shoulder.transform.localScale=new Vector3(12f/scale.x,10f/scale.y,9f/scale.z);
+                shoulder.GetComponent<Renderer>().sharedMaterial=go.GetComponent<Renderer>().sharedMaterial;
+                Object.DestroyImmediate(shoulder.GetComponent<Collider>());
+            }
         }
         static void Lighting()
         {

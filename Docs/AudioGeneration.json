@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-03",
+  "provider": "ElevenLabs",
+  "product": "Sound Effects",
+  "model_displayed": "v3",
+  "duration_seconds": 2,
+  "prompt_influence_percent": 30,
+  "loop": false,
+  "prompt_improvement_displayed": "On",
+  "selected_take": 1,
+  "export": "WAV 48kHz",
+  "edits": "None: downloaded WAVs copied byte-for-byte",
+  "seed": "Not exposed in the generation UI",
+  "architecture": "Not verified; do not attribute these assets to Stable Audio Open or claim a diffusion architecture without a supporting source.",
+  "sounds": [
+    {
+      "file": "PrinterConfirmed.wav",
+      "prompt": "A small thermal receipt printer printing one short cafe order ticket. Close dry recording: a brief motor whirr and paper feed, ending with one crisp paper cutter click. One isolated printing action, about 1.5 seconds. No voices, music, beeps, background ambience or extra actions.",
+      "sha256": "853051c41323df0253e76afd3ba2a9000ad2747f5cc9d6b6a56ba73e00be4606"
+    },
+    {
+      "file": "OrderCancelled.wav",
+      "prompt": "One quiet, soft descending two-note notification for an order cancelled in a cozy cafe game. Gentle muted wooden tones, warm and restrained, a subtle sense of closure. Very brief, under one second, fading to silence. Not a harsh error buzzer. No voices, music, printer, coins, ambience or dramatic effects.",
+      "sha256": "9afef0721d0d8df1bd46877ecfdd7c7d475f24761cc6ec1177a50213a5a48f86"
+    }
+  ]
+}

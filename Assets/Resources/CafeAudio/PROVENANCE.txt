@@ -1,0 +1,7 @@
+Outcome effects generated December 3, 2026 in ElevenLabs Sound Effects v3.
+PrinterConfirmed.wav: selected take #1, 2 seconds, generated from a receipt-printer prompt.
+OrderCancelled.wav: selected take #1, 2 seconds, generated from a soft descending cancellation prompt.
+Both downloaded as WAV 48 kHz, unedited. Exact prompts, settings and SHA256 hashes: Docs/AudioGeneration.json.
+Doorbell.wav and PrinterPlaceholder.wav remain deterministic synthesized assets from the earlier prototype. PrinterPlaceholder is no longer loaded by default.
+Inspector-assigned CafeEncounter clips override Resources defaults.
+These assets are not Stable Audio Open output. No claim is made about ElevenLabs SFX v3's underlying architecture.

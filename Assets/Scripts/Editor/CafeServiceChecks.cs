@@ -1,0 +1,79 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+namespace AnythingElse.Editor
+{
+    // Offline integration check: never connects to ElevenLabs or opens the microphone.
+    [InitializeOnLoad] internal static class CafeServiceChecks
+    {
+        const string Request="Library/AnythingElse/check-service.request";
+        const string Result="Library/AnythingElse/service-checks.txt";
+        static int phase=-1;
+        static double next;
+        static CafeBootstrap boot;
+        static CafeServiceStation service;
+        static CafeCustomerPresence customer;
+        static Vector3 cupStart;
+        static CafeServiceChecks(){EditorApplication.update+=Tick;}
+        [MenuItem("Anything Else/Check speech animation and service (Play mode)")]
+        static void RequestCheck(){Directory.CreateDirectory("Library/AnythingElse");File.WriteAllText(Request,"");}
+        static void Check(bool ok,string label){File.AppendAllText(Result,(ok?"PASS ":"FAIL ")+label+"\n");if(!ok)throw new InvalidOperationException(label);}
+        static void Tick()
+        {
+            try
+            {
+                if(phase<0)
+                {
+                    if(!File.Exists(Request)||!EditorApplication.isPlaying||EditorApplication.isCompiling)return;
+                    File.Delete(Request);File.WriteAllText(Result,"Speech animation and service checks\n");
+                    boot=UnityEngine.Object.FindAnyObjectByType<CafeBootstrap>();
+                    Check(boot!=null && !boot.GetComponent<CustomerVoiceBridge>().SessionActive,"No live conversation interrupted");
+                    service=boot.GetComponent<CafeServiceStation>();customer=UnityEngine.Object.FindAnyObjectByType<CafeCustomerPresence>();
+                    Check(service!=null && service.Cup!=null && service.registerDisplay!=null,"Register, serving controller and cup exist");
+                    boot.encounter.RestartEncounter();
+                    Check(!service.CanServe && !service.Cup.gameObject.activeSelf,"No cup or serving action for blank ticket");
+                    service.ServeCoffee();Check(!boot.encounter.Ticket.Served,"Blank order cannot be handed over");
+                    var speech=customer.GetComponent<CafeSpeechAnimation>();
+                    Check(speech!=null,"Customer speech animator exists");
+                    for(int i=0;i<60;i++)speech.Animate(.12f,true);
+                    Check(speech.Openness>.5f,"Mouth opens from customer audio level");
+                    Render("Library/AnythingElse/customer-speaking.png");
+                    for(int i=0;i<60;i++)speech.Animate(0,false);
+                    Check(speech.Openness<.025f,"Mouth closes in silence");
+                    boot.encounter.ConfirmCustomerChoice(new TicketUpdate{drink="latte",size="small",outcome="accepted",evidence="A small latte, please."});
+                    Check(!service.CanServe && service.Cup.gameObject.activeSelf,"Confirmed coffee awaits payment before service");
+                    Check(boot.encounter.Ticket.TryPay(out string paymentError),"Payment recorded for offline handoff check");
+                    Check(service.registerDisplay.text.Contains("SMALL LATTE"),"Register shows matching confirmed drink and size");
+                    cupStart=service.Cup.position;service.ServeCoffee();
+                    Check(boot.encounter.Ticket.Served && !service.CanServe,"Handoff marks served and disables duplicate service");
+                    next=EditorApplication.timeSinceStartup+1.8;phase=0;return;
+                }
+                if(!EditorApplication.isPlaying){phase=-1;return;}
+                if(EditorApplication.timeSinceStartup<next)return;
+                if(phase==0)
+                {
+                    Check(service.HandoffComplete,"Coffee handoff animation completes");
+                    Check(Vector3.Distance(cupStart,service.Cup.position)>.15f,"Cup moves from pickup mat to the hand");
+                    Check(service.Cup.parent==customer.transform,"Customer carries the received cup");
+                    Check(service.registerDisplay.text.Contains("ORDER SERVED"),"Register confirms service");
+                    Render("Library/AnythingElse/customer-served.png");
+                    next=EditorApplication.timeSinceStartup+9;phase=1;return;
+                }
+                Check(customer.Departed && !service.Cup.gameObject.activeSelf,"Customer leaves with coffee and cup hides outside scene");
+                boot.encounter.RestartEncounter();
+                Check(!customer.Departed && !boot.encounter.Ticket.Served && !service.CanServe && !service.Cup.gameObject.activeSelf,"Restart restores customer and clears delivered coffee");
+                Render("Library/AnythingElse/register-ready.png");
+                File.AppendAllText(Result,"COMPLETE\n");Debug.Log("Speech animation and coffee service checks passed.");phase=-1;
+            }
+            catch(Exception ex){phase=-1;Debug.LogError("Service check failed: "+ex);}
+        }
+        static void Render(string path)
+        {
+            var camera=boot.baristaCamera;var rt=new RenderTexture(1600,900,24);var previous=RenderTexture.active;var target=camera.targetTexture;
+            camera.targetTexture=rt;camera.Render();RenderTexture.active=rt;
+            var png=new Texture2D(1600,900,TextureFormat.RGB24,false);png.ReadPixels(new Rect(0,0,1600,900),0,0);png.Apply();File.WriteAllBytes(path,png.EncodeToPNG());
+            camera.targetTexture=target;RenderTexture.active=previous;rt.Release();UnityEngine.Object.DestroyImmediate(rt);UnityEngine.Object.DestroyImmediate(png);
+        }
+    }
+}

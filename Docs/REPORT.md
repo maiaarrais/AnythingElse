@@ -4,26 +4,24 @@
 
 The café source converted successfully through Unity 6000.6.11f1 and was visually checked in Play mode. The scene's imported-model reference was repaired and saved. ElevenAgents v0.1.0 is installed and the bridge compiles in the editor. Customer position and camera direction were corrected. The current open-front café model leaves the customer side visually sparse.
 
-The supplied ElevenLabs agent ID is configured and appears in Play mode. Its dashboard prompt and client tool configuration have not been inspected; no live speech exchange has been tested, and no generative printer WAV has been produced. The spoken-exchange milestone and full course architecture/media requirement remain unverified. Earlier licensing/import blockers applied to the initial scaffold session and are now resolved for the open editor.
+The published Customer1 agent uses the ElevenLabs dashboard's Eleven Realtime v1 Max mode and Emma voice. The client tool confirms ticket details and decisions. The user confirmed live size updates and subsequently reported that the revised live encounter works for now. Automated ticket/scene checks are distinct from measured live evaluation; latency and individual branch results remain unmeasured.
 
 ## Generative components
 
 | Component | Role | Architecture / evidence to retain |
 | --- | --- | --- |
-| ElevenAgents speech recognition | Player audio becomes a transcript | Record configured ASR provider/model; recognition is an input stage |
-| ElevenAgents language model | Produces customer dialogue text and structured tool calls | Record exact model, provider, settings and prompt. Document its actual architecture from its model card rather than guessing |
-| ElevenLabs voice model | Synthesizes the generated reply aloud | Record exact voice ID and TTS model. Do not assert a proprietary architecture not disclosed by its provider |
-| Stable Audio Open 1.0 (planned) | Generates a short printer sound offline | Text-conditioned latent diffusion: T5 text conditioning, diffusion transformer, waveform autoencoder. Save model version, prompt, seed, inference settings, unedited output and edited WAV |
-| Unity/C# | Renders graphics, plays WAVs and maintains ticket state | These deterministic systems are not additional generative AI architectures |
-| Blender assets | Authored environment and character | Reused authored 3D media; not AI-generated in this project |
+| ElevenLabs conversational agent | Generates spoken customer replies and structured client-tool calls | Dashboard mode: Eleven Realtime v1 Max; Emma voice. Do not infer a separate ASR/LLM/TTS architecture from SDK transcript events. Retain published prompt and actual dashboard settings. |
+| ElevenLabs Sound Effects v3 | Generates printer and cancellation audio offline | Downloaded WAVs, prompts, model label, duration and prompt influence recorded in AudioGeneration.json. Underlying architecture has not been verified. |
+| Unity/C# | Renders graphics, plays WAVs and maintains ticket state | Deterministic application logic, not an additional generative AI architecture. |
+| Blender assets | Environment and character | Reused authored 3D media. |
 
-The planned media types are generated dialogue text and generated audio. The report should identify the language model's documented generation architecture separately from Stable Audio Open's audio diffusion architecture. Two products, or two voices, do not by themselves establish two architectures. The generated printer effect must actually exist and be used before documenting it as completed.
+The implementation uses generated dialogue and generated sound effects. The earlier Stable Audio Open plan was replaced by ElevenLabs at the user's request. Two products or media types do not establish two different architectures; any course requirement for distinct architectures still needs supporting evidence or a revised component.
 
-The current ElevenAgents route is a speech-to-text → language model → text-to-speech pipeline. It gives a spoken input/output experience, but should not be described as a single native audio-to-audio network.
+## Outcome sound production
 
-## Printer production
+On December 3, 2026, two prompts were submitted to ElevenLabs Sound Effects v3. Each generation produced four two-second takes; take #1 of each was downloaded as WAV 48 kHz and copied unedited into `Assets/Resources/CafeAudio`. `Docs/AudioGeneration.json` records the prompts, visible settings and file hashes. Seeds were not exposed by the UI. These files are not attributed to Stable Audio Open.
 
-Suggested prompt: “A small thermal receipt printer feeds one short café order ticket, dry motor whirr and crisp paper cut, close recording, no speech, no music.” Generate a short clip with Stable Audio Open; trim silence, normalize without clipping, and export WAV into `Assets/Audio`. Retain generation settings and the original output separately. Unity simply plays this exported asset when the ticket changes. A synthesized placeholder or recorded Foley must not be attributed to Stable Audio Open.
+A complete accepted drink-and-size order prints a ticket sound. A confirmed amendment prints again, but evidence-only updates and reconfirming the same order do not. Waiting and incomplete orders stay quiet. A departure without buying plays a soft cancellation cue and marks NO SALE; it never triggers the printer. Confirmation alone does not implement payment or drink service. The subsequent Serve action now hands over a visible cup and marks the ticket SERVED; payment is now simulated through the register before delivery.
 
 ## Timing method
 
@@ -47,5 +45,28 @@ The first milestone is complete only after two different freely spoken barista r
 ## Sources
 
 - [ElevenAgents Unity SDK: requirements, events, tools and audio](https://elevenlabs.io/docs/eleven-agents/libraries/unity)
-- [Stable Audio Open architecture](https://stability.ai/news-updates/stable-audio-open-research-paper)
-- [Stable Audio Open 1.0 model card](https://huggingface.co/stabilityai/stable-audio-open-1.0)
+- [ElevenLabs Sound Effects](https://elevenlabs.io/docs/eleven-creative/playground/sound-effects)
+
+
+## Character and service animation (December 3, 2026)
+
+The supplied character is a static model without an authored facial/skeletal animation rig. Mouth movement is procedural and driven by the existing voice bridge's customer output level; it opens and closes smoothly rather than predicting speech phonemes. Receiving coffee rotates a grouped static arm assembly and moves a labelled takeaway cup from the pickup mat into the customer's hand. Cup dimensions represent the confirmed size, while the label distinguishes latte and drip. These are deterministic Unity animations, not additional generative models.
+
+A visible cash register shows confirmed order details and service/cancellation status. A complete confirmed and paid order can be served by E or the Serve button. Delivery is terminal: subsequent changes and duplicate serving are rejected. A contextual world-state update informs the live customer that the drink was received; no barista speech is fabricated. The customer then departs carrying the cup after the handoff and any current speech. Restart clears the delivered state and restores the arm and customer.
+
+Validation: 39 pure C# ticket/sound/service checks pass. Unity Play-mode checks verify mouth opening and silence, the register and matching cup, handoff completion, carrying, departure and restart. Renders were inspected and register typography and hand/cup alignment refined. The new live voice animation and contextual delivery response still need a microphone playtest. Coffee preparation and skeletal walking remain outside the implemented interaction.
+
+
+## In-game payment (December 3, 2026)
+
+Confirmed orders now require simulated exact cash before serving. Prices match the current menu: $4.50 latte and $2.75 drip; all sizes currently share each drink's price. The cash drawer opens and closes while a generic cash token moves between the customer and register. The mechanism sound is deterministic local synthesis. A paid order can be amended or cancelled, but its exact prior payment becomes a refund due before recollection or departure. These state transitions remain deterministic Unity/C# logic.
+
+Validation: 57 pure C# ticket/sound/service/payment checks pass. Unity Play-mode checks verify drawer travel, unpaid-service blocking, duplicate-charge blocking, refund/recollection, cancellation awaiting refund and restart during an exchange. The existing speech/handoff check was updated for its payment prerequisite and re-run. Drawer renders were inspected. Live conversational responses to payment/refund contextual updates are not yet verified. No real financial integration, tax, size surcharge, making change or tip model is present.
+
+## Customer personalities and departure (December 3, 2026)
+
+Four selectable profiles now share the published Customer1 agent: Rae (rushed commuter), Camille (friendly regular), Jules (indecisive, $3 budget) and Noor (particular about the order). Six session variables provide identity, personality, situation, preferred drink/size and spending limit. Their choices remain generated from the conversation; profiles do not force an outcome. Hair and clothing palettes distinguish the profiles using the same static model and Emma voice. A next-customer control resets the encounter after departure.
+
+Served customers now leave after the physical handoff and a short speech grace period, with a six-second limit if voice mode remains Speaking. Once departure starts, subsequent speech cannot stop movement. Refund and handoff prerequisites remain enforced. The shared prompt explicitly distinguishes a served departure from cancelling a purchase and asks for a short farewell rather than prolonging the interaction. It was published through the ElevenLabs dashboard with the existing voice/model retained.
+
+Validation: 76 pure C# checks pass, including departure timing/readiness and profile variables. Unity integration passed profile selection, palette application, clean order/payment resets, coffee handoff, departure and restart. A live Camille connection registered a recognized turn and successful drip-coffee ticket update. Complete live conversations and the other profiles still require playtesting; personality consistency is not established by these checks.
