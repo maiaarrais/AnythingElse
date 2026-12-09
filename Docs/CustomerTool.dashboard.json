@@ -1,14 +1,14 @@
 {
   "type": "client",
   "name": "confirm_customer_choice",
-  "description": "Update the order ticket only after the AI customer explicitly confirms a detail aloud. Pass a complete current snapshot and the confirming customer words.",
+  "description": "Record the AI customer decision immediately in the same turn, preferably before speaking. Pass the complete current snapshot. Give one spoken confirmation total. Tool success is silent bookkeeping: if the choice was already expressed, do not repeat or paraphrase it, greet again or offer payment again after the result.",
   "expects_response": true,
   "response_timeout_secs": 10,
   "parameters": [
     {
       "id": "drink",
       "type": "string",
-      "description": "Only the customer-confirmed drink; empty if none.",
+      "description": "Current customer-chosen menu drink; empty while unknown or only an unavailable request exists.",
       "dynamic_variable": "",
       "constant_value": "",
       "required": true,
@@ -17,7 +17,25 @@
     {
       "id": "size",
       "type": "string",
-      "description": "Only the size confirmed for the current drink. Empty while unknown.",
+      "description": "Current customer-chosen size; empty while unknown.",
+      "dynamic_variable": "",
+      "constant_value": "",
+      "required": true,
+      "value_type": "llm_prompt"
+    },
+    {
+      "id": "temperature",
+      "type": "string",
+      "description": "Current customer-chosen temperature; iced only for latte, americano or drip; empty while unknown.",
+      "dynamic_variable": "",
+      "constant_value": "",
+      "required": true,
+      "value_type": "llm_prompt"
+    },
+    {
+      "id": "milk",
+      "type": "string",
+      "description": "Current customer-chosen milk; none only for americano or drip; empty while unknown.",
       "dynamic_variable": "",
       "constant_value": "",
       "required": true,
@@ -26,7 +44,7 @@
     {
       "id": "outcome",
       "type": "string",
-      "description": "Outcome: open, accepted, waiting, or left. accepted requires confirmed drink and size.",
+      "description": "accepted requires all four supported drink choices. left cancels an unserved encounter; never use it for a served coffee.",
       "dynamic_variable": "",
       "constant_value": "",
       "required": true,
@@ -35,7 +53,7 @@
     {
       "id": "evidence",
       "type": "string",
-      "description": "The exact words the customer spoke to confirm this snapshot.",
+      "description": "Exact customer decision words for the snapshot audit. This is not a script to read again. If already spoken, do not repeat or paraphrase them after the tool succeeds.",
       "dynamic_variable": "",
       "constant_value": "",
       "required": true,
@@ -47,7 +65,7 @@
   },
   "assignments": [],
   "interruption_mode": "allow",
-  "pre_tool_speech": "auto",
+  "pre_tool_speech": "off",
   "tool_call_sound": null,
   "tool_call_sound_behavior": "auto",
   "execution_mode": "immediate",

@@ -41,10 +41,18 @@ namespace AnythingElse.Editor
                     Render("Library/AnythingElse/customer-speaking.png");
                     for(int i=0;i<60;i++)speech.Animate(0,false);
                     Check(speech.Openness<.025f,"Mouth closes in silence");
-                    boot.encounter.ConfirmCustomerChoice(new TicketUpdate{drink="latte",size="small",outcome="accepted",evidence="A small latte, please."});
+                    boot.encounter.ConfirmCustomerChoice(new TicketUpdate{temperature="iced",milk="nonfat",drink="latte",size="medium",outcome="accepted",evidence="A medium iced nonfat latte, please."});
                     Check(!service.CanServe && service.Cup.gameObject.activeSelf,"Confirmed coffee awaits payment before service");
                     Check(boot.encounter.Ticket.TryPay(out string paymentError),"Payment recorded for offline handoff check");
-                    Check(service.registerDisplay.text.Contains("SMALL LATTE"),"Register shows matching confirmed drink and size");
+                    Check(service.registerDisplay.text.Contains("MEDIUM LATTE"),"Register shows matching confirmed drink and size");
+                    Check(boot.encounter.Ticket.TotalCents==500,"Medium iced nonfat latte costs $5.00");
+                    Check(service.Cup.Find("Iced drink straw").gameObject.activeSelf,"Iced order displays straw");
+                    Check(!service.Cup.Find("Coffee lid").gameObject.activeSelf,"Iced order hides hot lid");
+                    boot.encounter.ConfirmCustomerChoice(new TicketUpdate{temperature="iced",milk="regular",drink="latte",size="medium",outcome="accepted",evidence="Regular milk instead, please."});
+                    Check(boot.encounter.Ticket.RefundDueCents==500 && !service.CanServe,"Paid milk amendment requires refund before handoff");
+                    Check(boot.encounter.Ticket.TryRefund(out int refundedCents,out string refundError),"Previous option payment refunded");
+                    Check(boot.encounter.Ticket.TryPay(out paymentError),"Revised options paid at correct size price");
+                    Render("Library/AnythingElse/iced-order-ready.png");
                     cupStart=service.Cup.position;service.ServeCoffee();
                     Check(boot.encounter.Ticket.Served && !service.CanServe,"Handoff marks served and disables duplicate service");
                     next=EditorApplication.timeSinceStartup+1.8;phase=0;return;
@@ -61,7 +69,9 @@ namespace AnythingElse.Editor
                     next=EditorApplication.timeSinceStartup+9;phase=1;return;
                 }
                 Check(customer.Departed && !service.Cup.gameObject.activeSelf,"Customer leaves with coffee and cup hides outside scene");
+                Check(boot.LearningReview.LastReview!=null && boot.LearningReview.LastReview.Result=="Served and paid","Completed visit creates an optional learning reflection");
                 boot.encounter.RestartEncounter();
+                Check(boot.LearningReview.LastReview!=null,"Reflection survives a clean encounter restart");
                 Check(!customer.Departed && !boot.encounter.Ticket.Served && !service.CanServe && !service.Cup.gameObject.activeSelf,"Restart restores customer and clears delivered coffee");
                 Render("Library/AnythingElse/register-ready.png");
                 File.AppendAllText(Result,"COMPLETE\n");Debug.Log("Speech animation and coffee service checks passed.");phase=-1;

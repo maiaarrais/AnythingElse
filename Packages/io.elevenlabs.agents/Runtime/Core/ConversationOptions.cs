@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using ElevenLabs.Protocol;
 using UnityEngine;
@@ -30,6 +31,13 @@ namespace ElevenLabs.Agents
 
         /// <summary>Initial microphone device selection. <c>null</c> picks the platform default.</summary>
         public InputDeviceConfig? Input { get; init; }
+
+        /// <summary>
+        /// Local extension: optional native mono float-sample processor, before PCM encoding
+        /// and transmission. Arguments are sample buffer, valid count, and sample rate.
+        /// Mutate samples in place; do not retain the reused buffer. WebGL does not use this hook.
+        /// </summary>
+        public Action<float[], int, int>? InputAudioProcessor { get; init; }
 
         /// <summary>Initial speaker / sink device selection. <c>null</c> picks the platform default.</summary>
         public OutputDeviceConfig? Output { get; init; }

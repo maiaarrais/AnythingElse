@@ -79,7 +79,7 @@ namespace ElevenLabs.Native
             UnityMicrophoneInput input;
             try
             {
-                input = await UnityMicrophoneInput.CreateAsync(connection.InputFormat);
+                input = await UnityMicrophoneInput.CreateAsync(connection.InputFormat, options.Input, options.InputAudioProcessor);
             }
             catch
             {

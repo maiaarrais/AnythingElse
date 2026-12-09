@@ -7,12 +7,21 @@ namespace AnythingElse
 {
     public sealed class CustomerVoiceBridge : MonoBehaviour
     {
+        readonly MicrophoneNoiseGate noiseGate = new MicrophoneNoiseGate();
+        readonly QuietRoomCalibration roomCalibration=new QuietRoomCalibration();
+        bool calibratingRoom;
+        public bool NoiseGateEnabled { get => noiseGate.Enabled; set => noiseGate.Enabled=value; }
+        public float NoiseThresholdDb { get => noiseGate.ThresholdDb; set => noiseGate.ThresholdDb=Mathf.Clamp(value,-65f,-20f); }
+        public string NoiseGateStatus => (noiseGate.Enabled ? (noiseGate.IsOpen ? "OPEN" : "CLOSED") : "BYPASSED")+" · Raw "+noiseGate.InputDb.ToString("0")+" dB · Filtered "+noiseGate.OutputDb.ToString("0")+" dB";
+        void ProcessMicrophoneAudio(float[] samples,int count,int rate) => noiseGate.Process(samples,count,rate);
         public float MicrophoneLevel { get; private set; }
         public float CustomerAudioLevel { get; private set; }
         public int RecognizedTurns { get; private set; }
         public int CustomerTurns { get; private set; }
         public bool HeardCustomerAudio { get; private set; }
         public int TicketUpdates { get; private set; }
+        public bool PreventSpeakerEcho { get; set; } = true;
+        public bool InputPausedForCustomer { get; private set; }
         public string TicketToolStatus { get; private set; } = "No customer confirmation yet.";
         public string ReplyTiming => GetComponent<VoiceTimingProbe>()?.Latest ?? "No timing sample yet";
         AudioClip speakerTestClip;
@@ -43,23 +52,25 @@ namespace AnythingElse
             microphoneIndex = (microphoneIndex + 1) % microphoneDevices.Length;
             MicrophoneDiagnostic = "Test mic before starting voice.";
         }
+        public void CalibrateRoomNoise(){if(SessionActive || TestingMicrophone)return;calibratingRoom=true;roomCalibration.Reset();TestMicrophone();}
         public async void TestMicrophone()
         {
             if (SessionActive || TestingMicrophone) return;
-            if (SelectedMicrophone == null) { MicrophoneDiagnostic = "No microphone found. Connect one, then Refresh inputs."; return; }
+            if (SelectedMicrophone == null) { calibratingRoom=false;MicrophoneDiagnostic = "No microphone found. Connect one, then Refresh inputs."; return; }
             try
             {
                 requestingMicrophone = true;
+                noiseGate.Reset();
                 MicrophoneDiagnostic = "Allow microphone access in the macOS prompt…";
                 await MacMicrophonePermission.EnsureAsync(destroyCancellationToken);
                 if (this == null) return;
                 Application.runInBackground = true;
                 microphoneTestClip = Microphone.Start(SelectedMicrophone, true, 1, 16000);
                 if (microphoneTestClip == null) throw new InvalidOperationException("Input could not open. Check microphone permission.");
-                microphoneTestEnd = Time.unscaledTime + 10f;
-                MicrophoneDiagnostic = "Speak now — local mic test (10 seconds).";
+                microphoneTestEnd = Time.unscaledTime + (calibratingRoom?5f:10f);
+                MicrophoneDiagnostic = calibratingRoom?"Stay quiet for 5 seconds — measuring room noise locally.":"Speak now — local mic test (10 seconds).";
             }
-            catch (Exception ex) { if (this != null) MicrophoneDiagnostic = ex.Message; }
+            catch (Exception ex) { calibratingRoom=false;if (this != null) MicrophoneDiagnostic = ex.Message; }
             finally { requestingMicrophone = false; }
         }
         void StopMicrophoneTest()
@@ -68,7 +79,7 @@ namespace AnythingElse
             Microphone.End(SelectedMicrophone);
             Destroy(microphoneTestClip);
             microphoneTestClip = null;
-            MicrophoneLevel = 0;
+            MicrophoneLevel = 0;calibratingRoom=false;
         }
         void Update()
         {
@@ -85,11 +96,19 @@ namespace AnythingElse
                     double energy = 0;
                     foreach (float sample in microphoneSamples) energy += sample * sample;
                     MicrophoneLevel = (float)Math.Sqrt(energy / microphoneSamples.Length);
-                    if (MicrophoneLevel > .001f) MicrophoneDiagnostic = "Input signal detected. You can start voice after the test.";
+                    ProcessMicrophoneAudio(microphoneSamples,microphoneSamples.Length,16000);
+                    if(calibratingRoom)roomCalibration.Observe(noiseGate.InputDb);
+                    if (!calibratingRoom && MicrophoneLevel > .001f) MicrophoneDiagnostic = "Input signal detected. You can start voice after the test.";
                 }
                 if (Time.unscaledTime >= microphoneTestEnd)
                 {
-                    if (MicrophoneDiagnostic.StartsWith("Speak now"))
+                    if(calibratingRoom)
+                    {
+                        if(roomCalibration.TryThreshold(out float threshold,out float ambient))
+                        {NoiseThresholdDb=threshold;NoiseGateEnabled=true;noiseGate.Reset();MicrophoneDiagnostic="Room "+ambient.ToString("0")+" dB · gate set to "+threshold.ToString("0")+" dB. Test your normal speaking voice next.";}
+                        else MicrophoneDiagnostic="Not enough microphone samples to calibrate. Check the input and try again.";
+                    }
+                    else if (MicrophoneDiagnostic.StartsWith("Speak now"))
                         MicrophoneDiagnostic = "No signal detected. Try another input or check macOS Sound input level.";
                     StopMicrophoneTest();
                 }
@@ -144,6 +163,31 @@ namespace AnythingElse
         bool connecting;
         int generation;
         VoiceTimingProbe timing;
+        readonly SpeakerEchoGate echoGate = new SpeakerEchoGate();
+        bool appliedInputMute, changingInputMute;
+        async void ApplyInputGate()
+        {
+            if (conversation == null || changingInputMute) return;
+            bool desired = echoGate.ShouldMute(Time.unscaledTime, CustomerAudioLevel, PreventSpeakerEcho);
+            InputPausedForCustomer = desired;
+            if (desired == appliedInputMute) return;
+            var target = conversation;
+            changingInputMute = true;
+            try
+            {
+                await target.SetMicMuted(desired);
+                if (conversation == target) appliedInputMute = desired;
+            }
+            catch (Exception ex)
+            {
+                if (conversation == target)
+                {
+                    TicketToolStatus = "Microphone turn-taking error: " + ex.Message;
+                    StopVoice();
+                }
+            }
+            finally { changingInputMute = false; }
+        }
         public bool SessionActive => connecting || conversation != null;
         public bool IsConnected => conversation != null;
         public bool CustomerIsSpeaking => conversation != null && (conversation.Mode == Mode.Speaking || CustomerAudioLevel > .001f);
@@ -161,13 +205,17 @@ namespace AnythingElse
             CustomerAudioLevel = conversation.GetOutputVolume();
             if (CustomerAudioLevel > .001f) HeardCustomerAudio = true;
             timing.Observe(MicrophoneLevel, CustomerAudioLevel);
+            ApplyInputGate();
         }
-        public async void StartVoice(string agentId)
+        public async void StartVoice(string agentId,bool resetEncounter=true)
         {
             if (SessionActive || requestingMicrophone) return;
+            RefreshMicrophones();
+            if(SelectedMicrophone==null){Encounter.Status="Could not connect: no microphone found. Open Audio, connect a microphone and Refresh inputs.";return;}
             if (string.IsNullOrWhiteSpace(agentId)) { Encounter.Status = "Enter a customer agent ID."; return; }
             StopMicrophoneTest();
-            Encounter.RestartEncounter();
+            noiseGate.Reset();
+            if(resetEncounter)Encounter.RestartEncounter();
             TicketUpdates = 0;
             TicketToolStatus = "Waiting for the customer’s ticket tool.";
             connecting = true;
@@ -190,10 +238,16 @@ namespace AnythingElse
                 Encounter.Status = "Connecting to customer…";
                 // One published prompt is personalized with the selected customer at session start.
                 var started = await Conversation.StartSessionAsync(new ConversationOptions
-                { AgentId = agentId.Trim(), OutputAudioSource = VoiceSource, DynamicVariables = GetComponent<CafeBootstrap>().SelectedCustomer.Variables() });
+                { AgentId = agentId.Trim(), OutputAudioSource = VoiceSource, DynamicVariables = GetComponent<CafeBootstrap>().SelectedCustomer.Variables(), InputAudioProcessor = ProcessMicrophoneAudio });
                 if (attempt != generation || this == null) { await started.EndSession(); return; }
                 conversation = started;
                 conversation.SetVolume(1f);
+                conversation.AudioReceived += args =>
+                {
+                    if (attempt != generation || !PreventSpeakerEcho) return;
+                    echoGate.AudioArrived(Time.unscaledTime);
+                    ApplyInputGate();
+                };
                 conversation.RegisterTool<TicketUpdate, string>("confirm_customer_choice", update =>
                 {
                     if (attempt != generation) return "Rejected: this encounter has restarted.";
@@ -201,7 +255,7 @@ namespace AnythingElse
                     bool rejected = result.StartsWith("Rejected:", StringComparison.Ordinal);
                     if (!rejected) TicketUpdates++;
                     TicketToolStatus = rejected ? result : "Customer confirmation received · " + TicketUpdates;
-                    return result;
+                    return rejected?result:"Recorded in Unity. This is a silent acknowledgement, not a new barista turn. If you already expressed this choice, wait silently; do not repeat or paraphrase it or offer payment again. Current state:\n"+result;
                 });
                 conversation.UserTranscriptReceived += args =>
                 {
@@ -214,6 +268,8 @@ namespace AnythingElse
                     if (attempt != generation) return;
                     Encounter.LastCustomer = args.AgentResponse;
                     CustomerTurns++;
+                    GetComponent<CafeLearningReview>()?.ObserveReply(args.AgentResponse);
+                    if (TicketUpdates == 0) TicketToolStatus = "Customer replied; waiting for a ticket confirmation.";
                 };
                 conversation.ModeChanged += mode =>
                 {
@@ -232,10 +288,13 @@ namespace AnythingElse
                 {
                     if (SelectedMicrophone != null)
                         await started.ChangeInputDevice(new InputDeviceConfig(InputDeviceId: SelectedMicrophone));
-                    await started.SetMicMuted(false);
+                    appliedInputMute = echoGate.ShouldMute(Time.unscaledTime, CustomerAudioLevel, PreventSpeakerEcho);
+                    await started.SetMicMuted(appliedInputMute);
                 }
                 catch { conversation = null; await started.EndSession(); throw; }
                 if (attempt != generation || this == null || conversation != started) { await started.EndSession(); return; }
+                if(!resetEncounter && (Encounter.Ticket.Drink!="" || Encounter.Ticket.Finished))
+                    started.SendContextualUpdate("Game state: this is a reconnection to the same customer encounter. Preserve the current ticket and payment state: "+Encounter.Ticket.Display+". Do not reopen a cancelled or served sale, invent payment, or charge twice.");
                 Encounter.Status = started.Mode == Mode.Speaking ? "Customer speaking…" : "Connected — speak to the customer.";
             }
             catch (Exception ex)
@@ -252,11 +311,12 @@ namespace AnythingElse
         public void NotifyCoffeeServed()
         {
             if (conversation == null) return;
-            conversation.SendContextualUpdate("Game state: the barista has physically handed you your confirmed " + Encounter.Ticket.Size + " " + Encounter.Ticket.Drink + ". You have received the coffee. Give at most one short thank-you or farewell, then let this encounter end. Do not reconfirm the order or call confirm_customer_choice with left: that is for a cancelled sale. The paid order is served and cannot be changed. This is a world-state update, not a spoken barista message.");
+            conversation.SendContextualUpdate("Game state: the barista has physically handed you your confirmed " + Encounter.Ticket.Description + ". You have received the coffee. Give at most one brief closing reply for the whole departure; if you already thanked or said goodbye, stay silent. Do not repeat a farewell in response to another goodbye. Let this encounter end. Do not reconfirm the order or call confirm_customer_choice with left: that is for a cancelled sale. The paid order is served and cannot be changed. This is a world-state update, not a spoken barista message.");
         }
         public void StopVoice()
         {
             generation++; connecting = false;
+            echoGate.Reset(); appliedInputMute = false; InputPausedForCustomer = false;
             var old = conversation; conversation = null;
             MicrophoneLevel = CustomerAudioLevel = 0;
             if (old != null) _ = old.EndSession();
@@ -268,7 +328,7 @@ namespace AnythingElse
         public bool IsConnected => false;
         public bool CustomerIsSpeaking => false;
         public const string Availability = "Voice setup required";
-        public void StartVoice(string agentId) { Encounter.Status = Availability; }
+        public void StartVoice(string agentId,bool resetEncounter=true) { Encounter.Status = Availability; }
         public void StopVoice() { }
         public void NotifyCoffeeServed() { }
         public void NotifyPayment(bool refunded, int cents, string paidDescription) { }

@@ -18,7 +18,7 @@ namespace AnythingElse.Editor
         [MenuItem("Anything Else/Check payment and refunds (Play mode)")]
         static void RequestCheck(){Directory.CreateDirectory("Library/AnythingElse");File.WriteAllText(Request,"");}
         static void Check(bool ok,string label){File.AppendAllText(Result,(ok?"PASS ":"FAIL ")+label+"\n");if(!ok)throw new InvalidOperationException(label);}
-        static void Confirm(string drink,string outcome="accepted")=>boot.encounter.ConfirmCustomerChoice(new TicketUpdate{drink=drink,size="small",outcome=outcome,evidence="Payment scene check"});
+        static void Confirm(string drink,string outcome="accepted")=>boot.encounter.ConfirmCustomerChoice(new TicketUpdate{temperature="hot",milk="regular",drink=drink,size="small",outcome=outcome,evidence="Payment scene check"});
         static void Later(int step,double seconds){phase=step;next=EditorApplication.timeSinceStartup+seconds;}
         static void Tick()
         {

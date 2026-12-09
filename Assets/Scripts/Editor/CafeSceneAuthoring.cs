@@ -145,11 +145,13 @@ namespace AnythingElse.Editor
             }
             Box("Entry rug",new Vector3(-2.9f,.014f,4.9f),new Vector3(1.8f,.024f,1.22f),Mat("Woven terracotta rug","976451"));
             Box("Entry rug inset",new Vector3(-2.9f,.028f,4.9f),new Vector3(1.61f,.006f,1.04f),Mat("Rug cream inset","B19475"));
-            // Wall menu reads naturally behind the customer, clear of their head.
-            Box("Menu frame",new Vector3(-2.65f,2.08f,6.42f),new Vector3(1.56f,1.44f,.08f),wood);
-            Box("Menu chalkboard",new Vector3(-2.65f,2.08f,6.365f),new Vector3(1.43f,1.31f,.04f),dark);
-            Text("Menu title","LITTLE CAFÉ",new Vector3(-2.65f,2.52f,6.33f),.09f,Hex("EFE5CA"));
-            Text("Coffee menu","ESPRESSO     3.00\nLATTE              4.50\nFILTRE             2.75\n\nFAIT AVEC AMOUR",new Vector3(-2.65f,2.02f,6.33f),.065f,Hex("DFD8C3"));
+            // Menu belongs on the rear wall behind the barista, facing the customer.
+            Box("Menu frame",new Vector3(2.65f,2.08f,-2.32f),new Vector3(1.56f,1.44f,.08f),wood);
+            Box("Menu chalkboard",new Vector3(2.65f,2.08f,-2.265f),new Vector3(1.43f,1.31f,.04f),dark);
+            Text("Menu title","LITTLE CAFÉ",new Vector3(2.65f,2.52f,-2.23f),.09f,Hex("EFE5CA"),180);
+            Text("Coffee menu",CafeMenu.BoardText,new Vector3(2.65f,1.90f,-2.23f),.050f,Hex("DFD8C3"),180);
+
+            CafeMenuPlacement.Place();
 
             // Pendants create a ceiling line without hiding the room in the overview.
             for(int i=0;i<3;i++)

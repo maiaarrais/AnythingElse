@@ -1,7 +1,7 @@
 {
   "type": "client",
   "name": "confirm_customer_choice",
-  "description": "Update the order ticket only after the AI customer explicitly confirms a detail aloud. Pass a complete current snapshot and the confirming customer words.",
+  "description": "Record the AI customer decision immediately in the same turn, preferably before speaking. Pass the complete current snapshot. Give one spoken confirmation total. Tool success is silent bookkeeping: if the choice was already expressed, do not repeat or paraphrase it, greet again or offer payment again after the result.",
   "expects_response": true,
   "response_timeout_secs": 10,
   "parameters": {
@@ -12,9 +12,12 @@
         "enum": [
           "",
           "latte",
-          "drip"
+          "cappuccino",
+          "americano",
+          "drip",
+          "hot_chocolate"
         ],
-        "description": "Only the customer-confirmed drink; empty if none."
+        "description": "Current customer-chosen menu drink; empty while unknown or only an unavailable request exists."
       },
       "size": {
         "type": "string",
@@ -24,7 +27,26 @@
           "medium",
           "large"
         ],
-        "description": "Only the size confirmed for the current drink. Empty while unknown."
+        "description": "Current customer-chosen size; empty while unknown."
+      },
+      "temperature": {
+        "type": "string",
+        "enum": [
+          "",
+          "hot",
+          "iced"
+        ],
+        "description": "Current customer-chosen temperature; iced only for latte, americano or drip; empty while unknown."
+      },
+      "milk": {
+        "type": "string",
+        "enum": [
+          "",
+          "regular",
+          "nonfat",
+          "none"
+        ],
+        "description": "Current customer-chosen milk; none only for americano or drip; empty while unknown."
       },
       "outcome": {
         "type": "string",
@@ -33,16 +55,19 @@
           "accepted",
           "waiting",
           "left"
-        ]
+        ],
+        "description": "accepted requires all four supported drink choices. left cancels an unserved encounter; never use it for a served coffee."
       },
       "evidence": {
         "type": "string",
-        "description": "The exact words the customer spoke to confirm this snapshot."
+        "description": "Exact customer decision words for the snapshot audit. This is not a script to read again. If already spoken, do not repeat or paraphrase them after the tool succeeds."
       }
     },
     "required": [
       "drink",
       "size",
+      "temperature",
+      "milk",
       "outcome",
       "evidence"
     ]

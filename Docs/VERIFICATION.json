@@ -1,5 +1,5 @@
 {
-  "ticket_state_tests": "76 passed: ticket, sound, delivery, payment, bounded departure timing/readiness and profile-variable invariants.",
+  "ticket_state_tests": "148 passed: ticket, payment, departure, profiles, echo/noise gating, daily quota lifecycle, no double counting, cancellation separation, arrival deadlines, shuffled profile coverage and unavailable-order rejection/alternative/cancellation invariants.",
   "starter_CSharp_compile": "Passed against installed Unity 6000.0.48f1 managed API libraries via .NET compiler; 0 warnings, 0 errors",
   "asset_checksums": "Copied cafe .blend and character .fbx match source files",
   "metadata": "All Assets entries have .meta files",
@@ -33,6 +33,93 @@
   "coffee_service": "Cash register saved in authored scene. Complete accepted/waiting order creates matching labelled cup and size; E/Serve animates cup to raised receiving hand, marks SERVED, and sends a contextual state update to an active ElevenLabs session. Scene checks passed through handoff, carrying, departure and reset; renders inspected. No payment or drink preparation simulation. Live agent delivery response pending.",
   "scene_cleanup": "December 3, 2026: unused red GEO_Mug and coffee surface disabled in saved scene and scene generator; register brought 0.34 m toward barista and shifted inward to remain fully visible. Receipt HUD, register and scene-generator labels use LITTLE CAF\u00c9. Customer upper body rebuilt from original torso with T-pose sleeve extensions trimmed, fitted sleeves and recessed shoulder joins; source FBX unchanged. Receiving sleeve follows arm. New resting/speaking/serving renders inspected, and Unity service integration rechecked.",
   "payment": "Simulated exact cash at current flat menu prices ($4.50 latte / $2.75 drip). P collects, E serves after drawer closes, R returns a pending refund. Drawer and cash-token animations, sound, refund/recollection, cancellation hold and interrupted-reset checks pass in Unity. Mechanism sound is deterministic synthesis. Live agent response to payment contextual updates pending. User subsequently confirmed payment works.",
-  "customer_profiles": "Four selectable profiles implemented using six DynamicVariables on the shared Customer1 agent. Published templated prompt verified by disabled Publish control in ElevenLabs; dashboard preview values filled. Same Emma voice and static model with different hair/clothing palettes. Live per-profile conversational behavior not yet tested. Unity Play-mode integration passed selection, clean order/payment reset and hair/clothing palettes for all four. A live Camille session connected successfully, registered one recognized turn and one successful client-tool update producing a drip-coffee ticket with unknown size. Other profiles and complete live outcomes have not been evaluated.",
-  "customer_departure": "76 pure checks passed including timing/readiness. Unity service integration passed mouth open/close, payment prerequisite, handoff/carrying, departure/hiding and restart with new gate. Departure begins within six seconds of terminal readiness and cannot be frozen by later speech; refund/handoff prerequisites remain enforced. Live served farewell still needs playtesting. Final published prompt instructs a clear barista farewell before service to close the purchase through the cancellation tool, retaining refund requirements; this live goodbye path has not yet been playtested."
+  "customer_profiles": "Five selectable profiles (Rae, Camille, Jules, Noor, Alex) share six DynamicVariables on Customer1. Daily shifts select shuffled groups; practice permits manual selection. Hair/clothing palettes share one static model and Emma voice. Alex live unavailable-to-medium-latte path verified using synthetic barista text.",
+  "customer_departure": "76 pure checks passed including timing/readiness. Unity service integration passed mouth open/close, payment prerequisite, handoff/carrying, departure/hiding and restart with new gate. Departure begins within six seconds of terminal readiness and cannot be frozen by later speech; refund/handoff prerequisites remain enforced. Live served farewell still needs playtesting. Final published prompt instructs a clear barista farewell before service to close the purchase through the cancellation tool, retaining refund requirements; this live goodbye path has not yet been playtested.",
+  "ticket_recovery_2026_12_07": {
+    "observed_failure": "Recent December 5 transcripts contain agent speech repeated as user input, interrupted agent turns and no ticket client-tool calls. Tool remained attached; Unity cannot write spoken decisions without a tool call.",
+    "fix": "Published prompt and tool description now record customer decisions before speech. Tool pre-tool speech is Off and execution is Immediate. Native Unity speaker-echo protection pauses microphone transmission during incoming/customer playback audio and 450 ms tail, then resumes independently of stale Speaking mode. Voice settings allow headphone users to disable protection for interruptions.",
+    "validation": "Unity 6000.6.11f1 compiled. Explicit live SDK smoke test used synthetic barista text with the actual published agent; actual client tools supplied latte/open then small latte/accepted, two successful updates, payment action unlocked. Screenshot visibly showed receipt and register at $4.50. No mocked ticket injection in live test. 84 pure checks passed.",
+    "remaining": "Fresh spoken microphone conversation, headphones override and acoustic echo behavior in the user audio setup need playtesting. Scripted text confirms agent-to-Unity tool path, not speech recognition."
+  },
+  "microphone_noise_gate": {
+    "implementation": "Native soft gate before PCM16 encoding/transmission, default -48 dBFS opening, 6 dB closing hysteresis, 180 ms hold, 3 ms attack, 90 ms release; adjustable threshold and bypass, raw/filtered meters. Echo mute remains final.",
+    "sdk_extension": "Embedded SDK ConversationOptions.InputAudioProcessor -> NativeSessionLauncher -> UnityMicrophoneInput; reusable processing buffer preserves original raw metering. Native only; no WebGL processing or vendor binary changes.",
+    "verification": "97 pure checks passed. Six Unity native encoding checks passed: controller load, quiet samples encoded as silence, speech-level samples pass, raw input preserved, bypass passes low-level input, mute overrides processor. Unity 6000.6.11f1 compiled, controls inspected and local MacBook Pro Microphone signal seen. No microphone recording saved.",
+    "limitations": "Amplitude threshold cannot identify a speaker/direction or reject equally loud background voices, and passes mixed noise while open. Default threshold is not calibrated to the room. Live spoken recognition and room tuning pending."
+  },
+  "optimized_prompt_draft": {
+    "branch": "optimize-system-prompt / agtbrch_9801m98vp4ese4xrg8dfmypbw32e",
+    "changes": "Always-active ticket-before-speech instruction in shortened main prompt, with served/cancelled distinction. Record Order Decision trigger covers barista greeting, drink/size questions, clarification, price/wait/availability and alternatives; served coffee excluded and clear unserved farewell routes to Leave Without Buying. Shortened main prompt and Record Order Decision procedure now distinguish an unavailable request from a saleable choice; unsupported drinks leave the ticket blank until a menu alternative is accepted, or the customer cancels.",
+    "review": "Two procedure contents and menu pricing document reviewed; menu is prompt-attached. Draft edits verified in UI.",
+    "status": "Unpublished optimized branch; no merge or traffic routing change. Main remains the agent version used by Unity. Optimized branch live evaluation still pending."
+  },
+  "menu_placement": "December 7, 2026: saved existing menu frame, chalkboard, title and prices on the clear rear wall behind the player barista at x=2.65, y=2.08, z\u2248-2.33; text rotated 180 degrees to face customers. Customer-side render inspected for readable text and no overlap with espresso equipment; barista camera render confirms board removed from window/customer background. Scene generator preserves placement through CafeMenuPlacement.Place. Unity compiled and re-entered Play mode.",
+  "daily_shift": {
+    "behavior": "Opt-in Start shift, five-service goal, separately counted customers who leave, random 5\u201315 second break after physical departure, shuffled five-profile bags without immediate repeats, approaching customer animation and automatic voice connection at the counter. Refund/handoff guards retained. Quota completes after final departure. New shift, End shift and Practice controls.",
+    "scene_validation": "Offline three-visitor Unity sequence passed with two-service test goal and brief delays: arrival, paid cancellation held until refund, cancellation counted separately, clean next tickets/payments, two served handoffs/departures, final quota and practice restoration. Defaults restored after test. Library/AnythingElse/shift-checks.txt COMPLETE.",
+    "ui_validation": "Start shift observed Camille approaching then Connected without manual Start voice; End shift showed run summary and hid customer; Practice restored a fresh manual encounter. No live session left running.",
+    "limits": "Full five-service spoken playthrough still pending. Same static model and Emma voice for all profiles; transform-based arrival/departure, no skeletal walk."
+  },
+  "unavailable_order": {
+    "profile": "Alex / Wants matcha; medium iced regular milk, $5 budget. Cappuccino is now supported; five-drink catalog supersedes prior two-drink values.",
+    "remote": "Published Main prompt explicitly permits unsupported initial requests without writing a ticket, requires actual acceptance of a saleable alternative, or permits left with a blank ticket. Review after publication showed No changes / values identical. Existing voice and realtime model retained.",
+    "live_validation": "Synthetic barista text through real ElevenLabs agent: Rae chose small iced nonfat latte $4.50; actual client tool unlocked payment. Alex requested unavailable matcha with zero ticket updates; accepted medium iced regular latte $5.00 via actual client tool. Both COMPLETE.",
+    "limits": "Live acceptance branch observed; refusal/cancellation state tested offline, but natural spoken refusal and persuasion consistency remain unmeasured."
+  },
+  "expanded_menu": {
+    "date": "2026-12-07",
+    "source": "CafeMenu catalog used by Unity ticket, register, board, HUD and cafe_menu session variable",
+    "pricing_cad_small_medium_large": {
+      "latte": [
+        4.5,
+        5,
+        5.5
+      ],
+      "cappuccino": [
+        4.25,
+        4.75,
+        5.25
+      ],
+      "americano": [
+        3,
+        3.5,
+        4
+      ],
+      "drip": [
+        2.75,
+        3.25,
+        3.75
+      ],
+      "hot_chocolate": [
+        3.75,
+        4.25,
+        4.75
+      ]
+    },
+    "options": "Regular/nonfat dairy milk for all; none additionally for americano/drip. Iced for latte/americano/drip; cappuccino/hot chocolate hot only. No option surcharge/tax/tip.",
+    "remote": "Main prompt published with six-field tool and nine dynamic variables. Main updated toast; Publish disabled. Emma/Eleven Realtime v1 Max preserved. Optimized prompt/procedure/menu source updated as draft; zero traffic.",
+    "core_tests": "184 checks passed in project, including all size prices, invalid combinations, partial choices and refunds/reprint on milk/temperature changes.",
+    "scene_tests": "Service COMPLETE: medium iced nonfat latte $5.00, straw visible/hot lid hidden; milk amendment requires full $5 refund, recollection, physical handoff, departure and restart. Board customer-side render and HUD menu/receipt inspected.",
+    "live_tests": "Synthetic barista text through real ElevenLabs agent: Rae chose small iced nonfat latte $4.50; actual client tool unlocked payment. Alex requested unavailable matcha with zero ticket updates; accepted medium iced regular latte $5.00 via actual client tool. Both COMPLETE.",
+    "limits": "Human spoken full shift and every personality/menu combination not yet playtested."
+  },
+  "cup_appearance": {
+    "date": "2026-12-07",
+    "change": "Fitted tapered sleeves, molded hot lid, transparent iced shell/lid, beverage and ice, reduced Little Caf\u00e9 branding. Receipt retains full order details.",
+    "visual": "Hot/iced medium latte close-up and barista-camera renders inspected after final brand/ice sizing.",
+    "scene": "Service handoff integration rerun; result in Library/AnythingElse/service-checks.txt."
+  },
+  "encounter_polish": {
+    "date": "2026-12-08",
+    "speech": "Main prompt published; shared tool description and evidence updated for one spoken confirmation and silent successful acknowledgement. No audio chunks or legitimate repeated user orders suppressed. Optimized prompt branch still separate and unpublished.",
+    "departure": "Voice closes when departure begins after the existing farewell grace; Talk disabled while walking away. Refund and handoff guards retained.",
+    "calibration": "Five-second local room-level calibration, 90th percentile plus 8 dB, clamped -65 to -20 dBFS. Actual UI run completed: room -50 dB, gate -42 dB. Normal human speech and noisy-room rejection still require user playtesting.",
+    "reflection": "Optional ellipsis-menu panel stores actual first/closing replies and result in memory, survives encounter reset. Rae live snapshot visually inspected. Missing closing response explicit; no sentiment grading.",
+    "core": "191 core checks passed.",
+    "native": "Six native gate encoding checks COMPLETE; no microphone or network opened by that helper.",
+    "service": "Offline service COMPLETE, including refund/recollection, handoff/departure and reflection capture/reset.",
+    "live": "Noor and Rae both COMPLETE with synthetic barista text through actual Main agent and client tool. Each gave one order response and one farewell; payment, handoff, matching reflection and voice-close-at-departure all passed.",
+    "limits": "Two sampled model conversations cannot guarantee absence of every future repetition. Synthetic barista text does not validate spoken recognition. Level gate cannot isolate intended speaker from equally loud surrounding speech.",
+    "shift": "Offline shift COMPLETE: arrival, refund hold, cancellation accounting, different next profiles, two paid handoffs/departures, quota completion, no remaining voice and clean return to practice."
+  }
 }

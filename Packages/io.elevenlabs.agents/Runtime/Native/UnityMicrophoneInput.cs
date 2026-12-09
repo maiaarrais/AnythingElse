@@ -59,6 +59,8 @@ namespace ElevenLabs.Native
         private readonly int _ringLengthSamples;
         private readonly float[] _floatBuffer;
         private readonly byte[] _pcmBuffer;
+        private readonly Action<float[], int, int>? _inputAudioProcessor;
+        private readonly float[]? _processedBuffer;
         private readonly CancellationTokenSource _cts = new();
 
         private string? _deviceName;
@@ -74,7 +76,7 @@ namespace ElevenLabs.Native
         // starts the mic + polling loop, but unit tests bypass both by
         // constructing the controller directly to exercise the encoding
         // path against synthetic samples.
-        internal UnityMicrophoneInput(FormatConfig format, string? deviceName = null)
+        internal UnityMicrophoneInput(FormatConfig format, string? deviceName = null, Action<float[], int, int>? processor = null)
         {
             _format = format ?? throw new ArgumentNullException(nameof(format));
             if (format.SampleRate <= 0)
@@ -94,6 +96,8 @@ namespace ElevenLabs.Native
             _ringLengthSamples = format.SampleRate * RingBufferLengthSec;
             _floatBuffer = new float[_samplesPerChunk];
             _pcmBuffer = new byte[_samplesPerChunk * sizeof(short)];
+            _inputAudioProcessor = processor;
+            _processedBuffer = processor == null ? null : new float[_samplesPerChunk];
         }
 
         /// <summary>
@@ -105,11 +109,12 @@ namespace ElevenLabs.Native
         /// </summary>
         internal static async Awaitable<UnityMicrophoneInput> CreateAsync(
             FormatConfig format,
-            InputDeviceConfig? device = null
+            InputDeviceConfig? device = null,
+            Action<float[], int, int>? processor = null
         )
         {
             await Awaitable.MainThreadAsync();
-            var input = new UnityMicrophoneInput(format, device?.InputDeviceId);
+            var input = new UnityMicrophoneInput(format, device?.InputDeviceId, processor);
             input.StartMicrophone();
             _ = input.PollingLoopAsync();
             return input;
@@ -170,7 +175,16 @@ namespace ElevenLabs.Native
         // microphone path.
         internal void EmitChunkFromFloatBuffer()
         {
-            EncodePcm16(_floatBuffer, _samplesPerChunk, IsMuted, _pcmBuffer);
+            // Keep the raw buffer for input meters; only processed samples reach the wire.
+            var encodedSamples = _floatBuffer;
+            if (_inputAudioProcessor != null && _processedBuffer != null)
+            {
+                Array.Copy(_floatBuffer, _processedBuffer, _samplesPerChunk);
+                _inputAudioProcessor(_processedBuffer, _samplesPerChunk, _format.SampleRate);
+                encodedSamples = _processedBuffer;
+            }
+            // Explicit mute (including speaker-echo protection) always wins over processing.
+            EncodePcm16(encodedSamples, _samplesPerChunk, IsMuted, _pcmBuffer);
             // Copy out of the reusable buffer so subscribers can keep the
             // array (the next pump call overwrites _pcmBuffer in place).
             byte[] chunk = new byte[_pcmBuffer.Length];

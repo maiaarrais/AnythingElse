@@ -4,7 +4,7 @@ class Program
 {
  static int checks;
  static void Check(bool value,string label) {if(!value)throw new Exception(label);checks++;}
- static TicketUpdate U(string drink,string size,string outcome,string evidence="Customer confirmation") => new TicketUpdate {drink=drink,size=size,outcome=outcome,evidence=evidence};
+ static TicketUpdate U(string drink,string size,string outcome,string evidence="Customer confirmation") => new TicketUpdate {drink=drink,size=size,temperature=drink==""?"":"hot",milk=drink==""?"":drink=="drip"?"none":"regular",outcome=outcome,evidence=evidence};
  static void Main()
  {
   var t=new OrderTicket();string error;
@@ -105,13 +105,126 @@ class Program
   Check(!departure.ShouldLeave(23,false,false),"A refund prerequisite blocks and resets the departure timer");
   Check(!departure.ShouldLeave(30,true,false),"Refund completion starts a fresh grace period");
   Check(departure.ShouldLeave(31.5f,true,false),"Customer can leave after refund and grace");
-  Check(CustomerProfiles.All.Count==4,"Four customer profiles are available");
+  Check(CustomerProfiles.All.Count==5,"Five customer profiles include the unavailable-order encounter");
   var ids=new System.Collections.Generic.HashSet<string>();
   foreach(var profile in CustomerProfiles.All)
   {
-   Check(ids.Add(profile.Id) && profile.Variables().Count==6,"Each profile has a unique identity and all prompt variables");
-   Check(profile.Drink=="latte" || profile.Drink=="drip","Profile preference is a supported menu item");
+   Check(ids.Add(profile.Id) && profile.Variables().Count==9,"Each profile has a unique identity and all prompt variables");
+   Check(CafeMenu.Find(profile.Drink)!=null || (profile.Id=="unavailable" && profile.Drink=="matcha"),"Only unavailable-order profile starts with an unsupported request");
   }
-  Console.WriteLine($"PASS: {checks} ticket, payment, departure and profile invariants");
+  var echo=new SpeakerEchoGate();
+  Check(!echo.ShouldMute(0,0,true),"Microphone is available before customer audio");
+  echo.AudioArrived(1);
+  Check(echo.ShouldMute(1,0,true),"Audio arrival protects the lead-in before playback level rises");
+  Check(echo.ShouldMute(3,.1f,true),"Queued customer playback extends protection");
+  Check(echo.ShouldMute(3.3f,0,true),"Short playback gaps and echo tail stay protected");
+  Check(!echo.ShouldMute(3.5f,0,true),"Microphone resumes after silence without relying on stale Speaking mode");
+  echo.AudioArrived(5);
+  Check(!echo.ShouldMute(5,.2f,false),"Headphone override allows interruptions during playback");
+  Check(!echo.ShouldMute(5.1f,0,true),"Reenabling protection does not retain an old mute");
+  echo.AudioArrived(6);echo.Reset();
+  Check(!echo.ShouldMute(6,0,true),"Restart clears mute tail");
+  var gate=new MicrophoneNoiseGate();
+  var block=new float[400];
+  for(int i=0;i<block.Length;i++)block[i]=.0002f;
+  gate.Process(block,400,16000);
+  Check(!gate.IsOpen && gate.OutputDb<=-99,"Quiet background is suppressed before transmission");
+  for(int n=0;n<4;n++){Array.Fill(block,.1f);gate.Process(block,400,16000);}
+  Check(gate.IsOpen && Math.Abs(block[399]-.1f)<.0001f,"Direct speech opens the gate quickly at unity gain");
+  Array.Fill(block,.003f);gate.Process(block,400,16000);
+  Check(gate.IsOpen,"Hysteresis retains speech below the opening threshold");
+  Array.Fill(block,.0002f);gate.Process(block,400,16000);
+  Check(gate.IsOpen,"Hold preserves a short pause");
+  for(int n=0;n<35;n++){Array.Fill(block,.0002f);gate.Process(block,400,16000);}
+  Check(!gate.IsOpen && gate.OutputDb<-95,"Background returns to silence after hold and smooth release");
+  gate.Reset();Array.Fill(block,.1f);gate.Process(block,400,16000);
+  Check(block[0]>0 && block[0]<.01f && block[399]>.099f,"Attack ramps smoothly instead of switching samples abruptly");
+  gate.Enabled=false;Array.Fill(block,.0002f);gate.Process(block,400,16000);
+  Check(block[200]==.0002f && Math.Abs(gate.InputDb-gate.OutputDb)<.001f,"Bypass preserves microphone samples exactly");
+  gate.Enabled=true;gate.Reset();Array.Fill(block,.0002f);gate.Process(block,400,16000);
+  Check(!gate.IsOpen && block[100]==0,"Reset removes previous speech gain");
+  gate.ThresholdDb=-30;Array.Fill(block,.01f);gate.Process(block,400,16000);
+  Check(!gate.IsOpen,"Higher threshold rejects intermediate background level");
+  gate.ThresholdDb=-50;Array.Fill(block,.01f);gate.Process(block,400,16000);
+  Check(gate.IsOpen,"Lower threshold admits quiet speech at the same level");
+  var otherRate=new MicrophoneNoiseGate();var large=new float[1200];Array.Fill(large,.1f);otherRate.Process(large,1200,48000);
+  Check(otherRate.IsOpen && Math.Abs(large[1199]/.1f-block[399]/.01f)<.001f,"Attack duration stays consistent across sample rates");
+  var bounded=new float[]{.0002f,.0002f,123};gate.Reset();gate.Process(bounded,2,16000);
+  Check(bounded[2]==123,"Processor respects valid sample count");
+  gate.Process(block,0,16000);Check(true,"Empty block is safe");
+  var day=new CafeDay();
+  Check(day.Phase==CafeDayPhase.Practice && !day.Running,"Play mode starts in practice until a shift is requested");
+  day.Start(2);Check(day.Running && day.Served==0 && day.Left==0,"New shift resets counters and starts first visit");
+  Check(day.FinishVisit(10,false,5) && day.Left==1 && day.Served==0,"A customer who leaves does not advance the service target");
+  Check(!day.FinishVisit(11,true,5) && day.Served==0,"Repeated departure notification cannot double count");
+  Check(!day.Arrive(14.99f),"Next customer cannot arrive before the randomized break ends");
+  Check(day.Arrive(15) && !day.Arrive(15),"One arrival becomes available at the deadline");
+  day.FinishVisit(20,true,15);Check(day.Served==1 && !day.GoalReached && day.CompletedVisits==2,"Only completed service advances quota");
+  Check(!day.Arrive(34.9f) && day.Arrive(35),"Long break is respected too");
+  day.FinishVisit(40,true,5);Check(day.GoalReached && !day.Running && day.Phase==CafeDayPhase.Complete,"Quota completes the shift after the last departure");
+  Check(!day.Arrive(100) && !day.FinishVisit(100,true,5) && day.Served==2,"Completed shift cannot spawn or count more customers");
+  day.Start(5);Check(day.Served==0 && day.Left==0 && day.Goal==5,"New day clears previous results");
+  day.End();Check(!day.Running && !day.GoalReached,"Ending early is distinct from reaching the goal");
+  day.Practice();Check(day.Phase==CafeDayPhase.Practice && day.CompletedVisits==0,"Practice clears the daily run");
+  bool badGoal=false;try{day.Start(0);}catch(ArgumentOutOfRangeException){badGoal=true;}Check(badGoal,"Invalid shift targets are rejected");
+  var customers=new CustomerQueue(CustomerProfiles.All.Count,new Random(1234));int previous=-1;
+  for(int cycle=0;cycle<5;cycle++)
+  {
+   var seen=new System.Collections.Generic.HashSet<int>();
+   for(int i=0;i<CustomerProfiles.All.Count;i++){int next=customers.Next();Check(next!=previous,"No consecutive personality repeats, including between bags");seen.Add(next);previous=next;}
+   Check(seen.Count==CustomerProfiles.All.Count,"Each shuffled group includes every profile, including matcha");
+  }
+  var single=new CustomerQueue(1,new Random(1));Check(single.Next()==0 && single.Next()==0,"One-profile queues are safe");
+  t.Reset();Check(!t.Apply(U("matcha","medium","accepted"),out error) && t.Drink=="" && !t.CanPay,"Unavailable request cannot create a payable ticket");
+  Check(t.Apply(U("latte","","open","A latte could work."),out error) && !t.CanPay,"Accepting an alternative still needs its size");
+  Check(t.Apply(U("latte","medium","accepted","A medium latte, please."),out error) && t.CanPay,"Confirmed menu alternative unlocks payment");
+  t.Reset();Check(t.Apply(U("","","left","No thanks, I'll leave."),out error) && t.Finished && !t.CanPay,"Unavailable customer can leave with a blank ticket");
+  Check(CafeMenu.Drinks.Count==5,"Expanded menu has five drink choices");
+  foreach(var drink in CafeMenu.Drinks)
+  {
+   Check(CafeMenu.Price(drink.Id,"small")==drink.Small && CafeMenu.Price(drink.Id,"medium")==drink.Small+50 && CafeMenu.Price(drink.Id,"large")==drink.Small+100,"Each drink has exact size-based pricing");
+   Check(CafeMenu.ValidMilk(drink.Id,"regular") && CafeMenu.ValidMilk(drink.Id,"nonfat"),"Every drink allows both dairy milk choices");
+   Check(CafeMenu.ValidTemperature(drink.Id,"hot") && CafeMenu.ValidTemperature(drink.Id,"iced")==drink.Iced,"Drink-specific temperature availability is enforced");
+   Check(CafeMenu.ValidMilk(drink.Id,"none")==!drink.MilkBased,"Black coffee is optional only for appropriate drinks");
+  }
+  Check(CafeMenu.Price("latte","")==0 && CafeMenu.Price("matcha","small")==0,"Unknown size or unavailable drink has no chargeable price");
+  t.Reset();
+  Check(t.Apply(new TicketUpdate{drink="latte",size="medium",outcome="open",evidence="Medium latte."},out error) && !t.CanPay,"Missing milk and temperature block payment");
+  Check(!t.Apply(new TicketUpdate{drink="latte",size="medium",outcome="accepted",evidence="Medium latte."},out error),"Accepted order requires every option");
+  var custom=new TicketUpdate{drink="latte",size="medium",temperature="iced",milk="nonfat",outcome="accepted",evidence="A medium iced nonfat latte."};
+  Check(t.Apply(custom,out error) && t.TotalCents==500 && t.CanPay,"Iced nonfat medium latte is confirmed at its size price without option surcharges");
+  Check(t.TryPay(out error) && t.PaidCents==500,"Customized order collects the exact price");
+  custom.milk="regular";custom.evidence="Regular milk instead.";
+  Check(t.Apply(custom,out error) && t.RefundDueCents==500 && !t.CanPay,"Changing paid milk refunds the original amount even when price is unchanged");
+  Check(t.TryRefund(out returned,out error) && returned==500 && t.TryPay(out error),"Customized order can refund and recollect once");
+  custom.temperature="hot";custom.evidence="Make that hot.";
+  Check(t.Apply(custom,out error) && t.RefundDueCents==500 && !t.CanServe,"Changing paid temperature also requires refund");
+  t.Reset();var invalid=new TicketUpdate{drink="cappuccino",size="large",temperature="iced",milk="nonfat",outcome="accepted",evidence="Iced cappuccino."};
+  Check(!t.Apply(invalid,out error) && t.Drink=="","Unavailable iced cappuccino is rejected atomically");
+  invalid.temperature="hot";Check(t.Apply(invalid,out error) && t.TotalCents==525,"Large hot nonfat cappuccino is supported");
+  invalid.milk="oat";Check(!t.Apply(invalid,out error) && t.Milk=="nonfat","Unsupported milk cannot overwrite valid state");
+  t.Reset();custom.temperature="iced";custom.milk="nonfat";t.Apply(custom,out error);
+  t.Apply(U("","","left"),out error);Check(t.Milk=="nonfat" && t.Temperature=="iced","Blank cancellation preserves all confirmed modifiers");
+  t.Reset();t.Apply(custom,out error);sound.Reset();Check(sound.Next(t)==OrderSoundCue.Print,"Customized confirmation prints once");
+  custom.milk="regular";custom.evidence="Regular milk.";t.Apply(custom,out error);Check(sound.Next(t)==OrderSoundCue.Print,"Milk amendment prints the changed order");
+  t.Reset();Check(t.Milk=="" && t.Temperature=="","Restart clears all options");
+  var calibration=new QuietRoomCalibration();
+  Check(!calibration.TryThreshold(out float calibrated,out float ambient),"Calibration rejects insufficient samples");
+  for(int i=0;i<100;i++)calibration.Observe(-55);
+  calibration.Observe(-10);calibration.Observe(float.NaN);
+  Check(calibration.TryThreshold(out calibrated,out ambient) && Math.Abs(calibrated+47)<.01f && ambient==-55,"Quiet-room threshold includes headroom and ignores a single transient");
+  calibration.Reset();for(int i=0;i<30;i++)calibration.Observe(-100);
+  calibration.TryThreshold(out calibrated,out ambient);Check(calibrated==-65,"Silent calibration respects the minimum threshold");
+  calibration.Reset();for(int i=0;i<30;i++)calibration.Observe(-15);
+  calibration.TryThreshold(out calibrated,out ambient);Check(calibrated==-20,"Loud calibration respects the maximum threshold");
+  t.Reset();bool unfinishedReview=false;
+  try{CustomerReflection.Capture(CustomerProfiles.All[0],t,""," ");}catch(InvalidOperationException){unfinishedReview=true;}
+  Check(unfinishedReview,"Reflection cannot grade or finish an open visit");
+  t.Apply(U("latte","small","accepted"),out error);t.TryPay(out error);t.TryServe(out error);
+  var reflection=CustomerReflection.Capture(CustomerProfiles.All[0],t,"I'm late for work.","Thanks, I need to run.");
+  t.Reset();Check(reflection.Name=="Rae" && reflection.Result=="Served and paid" && reflection.Before=="I'm late for work." && reflection.After=="Thanks, I need to run.","Reflection preserves actual before/after words after the ticket resets");
+  t.Apply(U("","","left"),out error);reflection=CustomerReflection.Capture(CustomerProfiles.All[4],t,"I wanted matcha.","");
+  Check(reflection.Result=="Left without buying" && reflection.After=="No closing reply captured.","No-sale reflection does not invent a happy ending");
+  Console.WriteLine($"PASS: {checks} ticket, payment, departure, profile, speaker-echo, noise-gate and daily-shift invariants");
  }
 }

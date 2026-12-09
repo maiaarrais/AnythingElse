@@ -58,7 +58,7 @@ namespace AnythingElse
         {
             if(!CanCollect)return;
             amount=encounter.Ticket.TotalCents;
-            paidDescription=encounter.Ticket.Size+" "+encounter.Ticket.Drink;
+            paidDescription=encounter.Ticket.Description;
             if(!encounter.Ticket.TryPay(out string error)){encounter.Status=error;return;}
             Begin(false);
         }

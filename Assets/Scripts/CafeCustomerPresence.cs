@@ -14,7 +14,9 @@ namespace AnythingElse
         float changedAt;
         readonly DepartureGate departure = new DepartureGate();
         bool departed;
+        public bool Arriving { get; private set; }
         public bool Departed => departed;
+        public bool Leaving => departure.Leaving;
         public string Reaction { get; private set; } = "At the counter";
         void Start()
         {
@@ -49,13 +51,30 @@ namespace AnythingElse
                 for (int i = 0; i < appearance.Length; i++)
                     if (appearance[i] != null) appearance[i].enabled = visibleAtStart[i];
             departed = false;
+            Arriving = false;
             departure.Reset();
             outcome = "open";
             Reaction = "At the counter";
         }
+        public void BeginArrival()
+        {
+            ResetPresence();gameObject.SetActive(true);
+            transform.position=counterPosition+new Vector3(-3.5f,0,3.8f);
+            Arriving=true;Reaction="Approaching the counter";
+        }
+        public void HideForBreak(){Arriving=false;gameObject.SetActive(false);}
+        public void ShowForPractice(){ResetPresence();gameObject.SetActive(true);}
         void Update()
         {
             if (encounter == null || departed) return;
+            if(Arriving)
+            {
+                var direction=counterPosition-transform.position;
+                transform.position=Vector3.MoveTowards(transform.position,counterPosition,Time.deltaTime*1.45f);
+                if(direction.sqrMagnitude>.01f)transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(direction),Time.deltaTime*5);
+                if((transform.position-counterPosition).sqrMagnitude<.01f){Arriving=false;transform.SetPositionAndRotation(counterPosition,counterRotation);Reaction="At the counter";}
+                return;
+            }
             float elapsed = Time.time - changedAt;
             if (outcome == "left" || outcome == "served")
             {
@@ -64,6 +83,10 @@ namespace AnythingElse
                 bool ready = encounter.Ticket.RefundDueCents == 0 && (payment == null || !payment.Busy)
                     && (outcome != "served" || service == null || service.HandoffComplete);
                 if (!departure.ShouldLeave(Time.unscaledTime, ready, voice != null && voice.CustomerIsSpeaking)) return;
+                // A completed farewell is the end of the conversation, not another listening window on the walk out.
+                encounter.GetComponent<CafeLearningReview>()?.Complete();
+                if(voice!=null && voice.SessionActive)voice.StopVoice();
+                encounter.Status=outcome=="served"?"Customer is leaving with the coffee.":"Customer is leaving without buying.";
                 Reaction = outcome == "served" ? "Leaving with the coffee" : "Leaving without a purchase";
                 var exit = counterPosition + new Vector3(-3.5f, 0, 3.8f);
                 var direction = exit - transform.position;

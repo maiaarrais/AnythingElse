@@ -17,9 +17,9 @@ namespace AnythingElse
                 cancelled = true;
                 return OrderSoundCue.Cancel;
             }
-            if (ticket.Outcome != "accepted" || ticket.Drink == "" || ticket.Size == "")
+            if (ticket.Outcome != "accepted" || !ticket.DetailsComplete)
                 return OrderSoundCue.None;
-            string order = ticket.Drink + ":" + ticket.Size;
+            string order = ticket.OrderKey;
             if (order == printedOrder) return OrderSoundCue.None;
             printedOrder = order;
             return OrderSoundCue.Print;

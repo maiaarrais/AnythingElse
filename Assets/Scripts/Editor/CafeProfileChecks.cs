@@ -22,7 +22,7 @@ namespace AnythingElse.Editor
                 Check(customer.GetComponent<CafeCustomerStyle>()!=null,"Customer palette controller attached");
                 for(int i=0;i<CustomerProfiles.All.Count;i++)
                 {
-                    boot.encounter.ConfirmCustomerChoice(new TicketUpdate{drink="latte",size="small",outcome="accepted",evidence="A small latte."});
+                    boot.encounter.ConfirmCustomerChoice(new TicketUpdate{temperature="hot",milk="regular",drink="latte",size="small",outcome="accepted",evidence="A small latte."});
                     boot.encounter.Ticket.TryPay(out _);
                     boot.ChooseCustomer(i);
                     var profile=CustomerProfiles.All[i];

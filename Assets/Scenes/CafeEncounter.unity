@@ -172,6 +172,7 @@ MonoBehaviour:
   baristaCamera: {fileID: 759590098}
   showDevelopmentChecks: 0
   agentId: agent_6501m7vj3ccbfnxa8wyvkvpvw0b5
+  customerIndex: 0
 --- !u!114 &1003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14431,8 +14432,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 631895459}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -2.65, y: 2.02, z: 6.33}
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
+  m_LocalPosition: {x: 2.65, y: 1.9, z: -2.235}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14446,16 +14447,9 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 631895459}
-  m_Text: 'ESPRESSO     3.00
-
-    LATTE              4.50
-
-    FILTRE             2.75
-
-
-    FAIT AVEC AMOUR'
+  m_Text: "                  S       M       L\nLATTE   4.50   5.00   5.50\nCAPPUCCINO   4.25   4.75   5.25\nAMERICANO   3.00   3.50   4.00\nDRIP COFFEE   2.75   3.25   3.75\nHOT CHOC.   3.75   4.25   4.75\n\nREGULAR / NONFAT MILK\nICED: LATTE \xB7 AMERICANO \xB7 DRIP"
   m_OffsetZ: 0
-  m_CharacterSize: 0.018199999
+  m_CharacterSize: 0.0115
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -21237,8 +21231,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 951539437}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.65, y: 2.08, z: 6.365}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 2.65, y: 2.08, z: -2.27}
   m_LocalScale: {x: 1.43, y: 1.31, z: 0.04}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -33358,8 +33352,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1497909543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.65, y: 2.08, z: 6.42}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 2.65, y: 2.08, z: -2.325}
   m_LocalScale: {x: 1.56, y: 1.44, z: 0.08}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -34258,8 +34252,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1528832734}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -2.65, y: 2.52, z: 6.33}
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
+  m_LocalPosition: {x: 2.65, y: 2.52, z: -2.235}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

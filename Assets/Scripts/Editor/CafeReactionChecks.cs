@@ -26,7 +26,7 @@ namespace AnythingElse.Editor
         }
         static void Confirm(string drink, string size, string outcome)
         {
-            string result = encounter.ConfirmCustomerChoice(new TicketUpdate {drink=drink,size=size,outcome=outcome,evidence="Local scene check"});
+            string result = encounter.ConfirmCustomerChoice(new TicketUpdate {temperature="hot",milk="regular",drink=drink,size=size,outcome=outcome,evidence="Local scene check"});
             Check(!result.StartsWith("Rejected:"), "Tool update accepted: " + outcome);
         }
         static void Check(bool pass, string label)

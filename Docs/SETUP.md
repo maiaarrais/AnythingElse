@@ -149,3 +149,91 @@ Use the CUSTOMER selector before starting voice. Rae is a rushed commuter, Camil
 After service, the customer finishes the handoff, gives a brief farewell and leaves. Unity allows a short speech pause, with a six-second maximum before starting departure; new speech cannot freeze an exit already in progress. Pending refunds and handoff completion still block departure. A clear barista goodbye ending an unserved encounter is interpreted by the agent, which is instructed to confirm cancellation through the ticket tool and wait for any refund. After she leaves and the voice session closes, Next customer cycles profiles; the selector can also choose one directly.
 
 Reference: https://elevenlabs.io/docs/eleven-agents/customization/personalization
+
+
+## Ticket recovery and speaker echo (December 7, 2026)
+
+A connected voice does not itself write the ticket. The agent must call confirm_customer_choice for its own decision. The published prompt now calls that tool before speaking the confirmation, with pre-tool speech Off and execution Immediate, so an interrupted reply does not lose the update. A barista suggestion still cannot write a customer choice. Evidence is the customer confirmation to be spoken after tool success.
+
+Prevent speaker echo is enabled in Voice settings: microphone transmission pauses while customer audio plays and for a short tail, then resumes automatically. Wait until her reply finishes before speaking. With headphones, disable the setting if you want to interrupt her. This is turn-taking protection rather than acoustic echo cancellation.
+
+For an explicit live test in Play mode, use Anything Else > Check live voice ticket (uses ElevenLabs credits). It skips active conversations, starts Rae, sends synthetic greeting/size questions through the actual SDK session, verifies real tool updates unlock payment, then disconnects. Results: Library/AnythingElse/voice-ticket-checks.txt. This does not test microphone recognition. Start voice creates a new encounter after the test.
+
+
+## Microphone noise gate (December 7, 2026)
+
+Voice settings now includes a Microphone noise gate toggle and threshold slider. It is enabled by default at -48 dBFS, adjustable from -65 to -20 dBFS. Test mic shows raw and filtered levels and whether the gate is OPEN, CLOSED or BYPASSED. Start with the room quiet: move the threshold right (less negative) until the gate closes on background noise. Speak at your normal distance and lower it left if quiet words fail to open the gate. Tune for the actual microphone; -48 dBFS is a starting point, not a measured room calibration. Settings apply locally in the current Play session.
+
+Captured native samples pass through a soft gate before PCM16 encoding and network transmission. Opening uses the configured level, closing uses a threshold 6 dB lower to prevent chatter, with a 180 ms hold, 3 ms attack and 90 ms release. This preserves short pauses and softens transitions. Raw metering remains available. Speaker-echo muting still overrides the processed samples. The local Test mic uses the same gate for its filtered level display.
+
+The gate is level-based. It does not identify a person, direction or intent, remove noise while speech opens the gate, or reject equally loud background speech/keyboard transients. A microphone close to the player helps separate their level from surrounding sounds. WebGL/browser capture is outside this native hook and would need its own processing path.
+
+The embedded SDK has a small local extension: ConversationOptions.InputAudioProcessor is forwarded through NativeSessionLauncher to UnityMicrophoneInput, which processes a reusable copy of each raw block before encoding. Preserve this extension when upgrading the package. The default null processor preserves the original SDK behavior. No vendor binary was changed.
+
+Offline native encoding verification: Anything Else > Check microphone noise gate (offline), results at Library/AnythingElse/noise-gate-checks.txt. The check opens neither a real microphone nor a network session; it verifies silence, speech-level pass-through, raw-buffer preservation, bypass and final mute on the actual native encoder path. The pure C# suite now has 97 passing checks. Actual room rejection and spoken recognition need the user's playtest.
+
+## Optimized prompt draft
+
+The optimize-system-prompt branch (agtbrch_9801m98vp4ese4xrg8dfmypbw32e) now retains an always-active instruction to call confirm_customer_choice before speaking each choice/change, using Record Order Decision. Its trigger explicitly covers barista greetings, drink/size questions, clarification, prices/waits/availability and alternatives; it excludes served coffee and directs an unserved farewell to Leave Without Buying. The shortened persona/payment/served rules, two procedures and prompt-attached menu document were reviewed. These remain draft changes on that branch; Main and Unity's default agent routing were not switched. Publishing/merging and testing that optimized version are separate from the verified Main agent ticket flow.
+
+
+## Daily shift and unavailable orders (December 7, 2026)
+
+Click Start shift in the top panel to begin a daily run. The target is five successfully served customers. A customer approaches the counter and the voice session connects automatically when they arrive; greet them first. After their final departure, a random 5–15 second break runs before the next visitor approaches. The target counts completed service after handoff and departure; Left without buying is counted separately, so cancellations do not advance the quota. Pending refunds block departure and the next visitor. Customers are drawn from shuffled groups covering all five personalities without immediate repeats. The final customer leaves before the shift-complete summary appears. New shift resets the run; End shift stops a run early; Practice returns to manual selection.
+
+Practice remains the initial mode, so entering Play does not open the microphone automatically. During a shift, manual profile selection/Next customer are disabled. Restart encounter restarts the current visitor without changing the run's counters. A manual reconnect during a shift preserves the ticket/payment snapshot and informs the agent of that state. Connection failures do not count as cancellations or generate a stream of new sessions; use Start voice to retry the current visitor, or End shift.
+
+Alex is the fifth profile, Wants a cappuccino. Cappuccino cannot be sold by this game: the shared Main prompt now permits the initial request but keeps the ticket blank until Alex actually accepts latte or drip. The barista can explain the drinks and prices; Alex can agree or leave. There is no required persuasion phrase or fixed success outcome. If an alternative is chosen, its size must still be confirmed before payment. All profiles currently reuse the supplied static character model and Emma voice with different palettes.
+
+Validation: 148 pure C# checks pass. An offline Unity shift check (Library/AnythingElse/check-shift.request) exercised arrival, refund hold, separate cancellation accounting, two successful handoffs/departures, automatic next visits, quota completion and return to practice. It temporarily uses a two-service goal and short breaks, then restores defaults. Results: Library/AnythingElse/shift-checks.txt. A real-agent test using synthetic barista text verified Alex requested cappuccino, left the ticket blank, then accepted a medium latte through actual client tools; results: unavailable-voice-checks.txt. UI Start shift also verified physical arrival and automatic voice connection, followed by End shift and Practice. A complete five-service spoken run and natural refusal branch still need playtesting.
+
+The working Main agent prompt was published for unavailable requests. The inactive optimize-system-prompt branch's shortened prompt and Record Order Decision procedure were also updated with the exception, as draft edits; no merge or traffic routing change was made.
+
+
+## Compact on-screen HUD (December 7, 2026)
+
+The large title/role, customer, shift and status banners were replaced with small cream/sage chips. The cafe and counter geometry, camera, materials, menu board and gameplay logic were not changed for this redesign. The guest chip shows only the name; opening it reveals personality selection in practice. Start shift stays at the top right; an active shift shows small cup progress indicators. The adjacent ellipsis menu holds served/left results, restart, End shift, Practice/Next guest and Audio settings.
+
+The blank receipt is hidden until a drink or cancellation exists. Its compact card shows drink, size, total and one status. Collection/refund/handoff prompts appear only when available. A small bottom capsule holds the turn indicator, microphone activity, Talk/Disconnect and Audio. Full connection diagnostics, captions and noise-gate controls remain behind Audio.
+
+
+## Expanded menu and natural ordering — December 7, 2026
+
+This section supersedes the older two-drink menu, flat size prices, four-field ticket contract, six profile variables and Alex's cappuccino request above.
+
+Prices are fictional CAD amounts; no tax, tip, milk or iced surcharge is added.
+
+| Drink | Small | Medium | Large | Temperature |
+| --- | --- | --- | --- | --- |
+| Latte | $4.50 | $5.00 | $5.50 | Hot / iced |
+| Cappuccino | $4.25 | $4.75 | $5.25 | Hot |
+| Americano | $3.00 | $3.50 | $4.00 | Hot / iced |
+| Drip coffee | $2.75 | $3.25 | $3.75 | Hot / iced |
+| Hot chocolate | $3.75 | $4.25 | $4.75 | Hot |
+
+All drinks offer regular or nonfat dairy milk. Americano and drip can also have no milk. Unsupported combinations are rejected atomically. Matcha, tea, syrups and plant milks remain unavailable. Alex now requests matcha; Noor prefers a large hot nonfat cappuccino. Rae prefers a small iced nonfat latte. Jules's $3 budget only covers a small drip coffee.
+
+CafeMenu is the shared source for ticket prices, register totals, menu board, on-demand HUD price card and the session's cafe_menu variable. Click little café at top left to open the price card. The board stays behind the barista. Cup size, printed label and hot lid versus iced straw follow the ticket. The receipt displays temperature and milk. A paid change to any of the four choices requires the full previous payment to be refunded before recollection/service, even when the price stays the same.
+
+Main agent prompt published with natural complete orders allowed: customers may volunteer multiple choices in one sentence, answer multiple questions together and only clarify missing details. confirm_customer_choice has SIX required string fields: drink (latte, cappuccino, americano, drip, hot_chocolate or empty), size, temperature (hot/iced or empty), milk (regular/nonfat/none or empty), outcome and evidence. Accepted requires all four valid choices; open can retain unknown choices as empty strings. Waiting does not unlock payment without complete choices. The tool runs immediately, pre-tool speech off, waits for response with a 10-second timeout. Unity supplies NINE dynamic variables: customer_name, customer_personality, customer_situation, preferred_drink, preferred_size, preferred_temperature, preferred_milk, customer_budget and cafe_menu. Main preview defaults updated. Emma and Eleven Realtime v1 Max retained.
+
+The optimized branch's prompt, Record Order Decision procedure and prompt-attached menu source were updated for this contract as draft only; branch traffic remains zero and it was not merged. Main remains live at 100%.
+
+Validation: 184 pure C# checks passed. Unity service integration completed for a medium iced nonfat latte ($5.00), iced straw/hot-lid visibility, paid milk amendment refund/recollection, handoff, departure and reset. The board and HUD menu/receipt were visually inspected. Actual ElevenLabs client-tool smoke tests completed using synthetic barista text: Rae confirmed a small iced nonfat latte ($4.50); Alex initially requested matcha with a blank ticket, then accepted a medium iced regular latte ($5.00). Human spoken playthrough of all new options remains pending.
+
+
+## Encounter polish — December 8, 2026
+
+Main's prompt and shared confirm_customer_choice tool wording now require one spoken confirmation per barista turn. Successful ticket updates return a silent bookkeeping acknowledgement; evidence is an audit of the choice, not a script to repeat after the tool. Validation errors still return to the agent. The optimized branch remains a separate, unpublished draft; reconcile these rules before publishing it.
+
+After a completed handoff or settled cancellation, the departure gate still waits for its brief farewell opportunity (with its existing six-second maximum). Voice now closes as the walk away begins, and Talk cannot reconnect during that walk. Refund and handoff requirements remain in force. The agent has at most one closing reply; a second bye or state update does not require another reply.
+
+Audio > Calibrate room runs a five-second local quiet-room microphone sample. Stay silent, then use Test mic and speak normally at playing distance. Calibration uses the 90th percentile input level plus 8 dB, bounded to the existing -65 to -20 dBFS control range. It enables the gate and shows the measured ambient and selected threshold. Only level samples are collected for calibration; no recording is saved or sent. Test mic remains the separate ten-second speech check. A level gate cannot distinguish the player from equally loud surrounding speech.
+
+The ellipsis menu offers Reflect on last guest after a visit completes. This optional panel keeps the last guest's actual first and closing response, their profile priority and the service result, followed by three reflection questions. It does not grade the player or infer happiness. Missing closing speech is explicitly labelled. The snapshot survives the next encounter reset, remains only in memory and adds no permanent banner.
+
+The published persona rules now ask for reactions grounded in the encounter: urgency, price concerns, clarification, availability and alternatives before service; relief, gratitude, continued hurry or polite dissatisfaction afterwards as appropriate. A craving does not guarantee a happy ending.
+
+Validation helpers must run separately: check-service.request checks offline handoff and reflection; check-conversation-fixes.request exercises Noor and Rae using synthetic barista text, the actual published ElevenLabs agent, real ticket tools/payment/handoff and departure; check-shift.request checks the offline shift lifecycle. Results are in Library/AnythingElse. The live helper uses ElevenLabs credits and does not validate human microphone recognition.
+
+December 8 shift regression: offline Unity check COMPLETE, covering refund hold, separate no-sale accounting, different automatic arrivals, two paid handoffs/departures, quota completion and return to practice with no active voice.
