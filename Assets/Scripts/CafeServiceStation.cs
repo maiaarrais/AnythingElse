@@ -15,10 +15,15 @@ namespace AnythingElse
         Vector3 startPoint;
         float handoffStarted;
         bool handingOver;
+        float preparationStarted;
+        string preparationOrder="";
+        public bool Preparing {get;private set;}
+        public bool CoffeeReady {get;private set;}
+        public bool CanPrepare => encounter!=null && encounter.Ticket.CanServe && !Preparing && !CoffeeReady && !handingOver && (GetComponent<CafePayment>()==null || !GetComponent<CafePayment>().Busy);
         string shownOrder = "";
         readonly List<Material> materials = new List<Material>();
         readonly List<Mesh> meshes = new List<Mesh>();
-        public bool CanServe => encounter != null && encounter.Ticket.CanServe && !handingOver && (GetComponent<CafePayment>() == null || !GetComponent<CafePayment>().Busy);
+        public bool CanServe => encounter != null && encounter.Ticket.CanServe && CoffeeReady && !handingOver && (GetComponent<CafePayment>() == null || !GetComponent<CafePayment>().Busy);
         public Transform Cup => cup;
         public bool HandoffComplete { get; private set; }
         void Start()
@@ -132,14 +137,16 @@ namespace AnythingElse
         void Refresh()
         {
             var t=encounter.Ticket;
+            if(!t.Served && (!t.CanServe || preparationOrder!=t.OrderKey))
+            {Preparing=false;CoffeeReady=false;preparationOrder="";}
             if(registerDisplay!=null)
                 registerDisplay.text=t.RefundDueCents>0?"REFUND "+OrderTicket.Money(t.RefundDueCents)+"\nRETURN PAYMENT"
                     :t.Served?"ORDER SERVED\nPAID "+OrderTicket.Money(t.PaidCents)
                     :t.Outcome=="left"?"NO SALE\nORDER CANCELLED"
                     :t.Drink==""?"LITTLE CAFÉ\nREADY"
-                    :t.Size.ToUpperInvariant()+" "+CafeMenu.Name(t.Drink).ToUpperInvariant()+"\n"+OrderTicket.Money(t.TotalCents)+(t.Paid?" • PAID":" • UNPAID");
+                    :t.Size.ToUpperInvariant()+" "+CafeMenu.Name(t.Drink).ToUpperInvariant()+"\n"+OrderTicket.Money(t.TotalCents)+(Preparing?" • PREPARING":CoffeeReady?" • READY":t.Paid?" • PAID":" • UNPAID");
             if(t.Served)return;
-            bool ready=t.HasConfirmedOrder;
+            bool ready=CoffeeReady && t.CanServe;
             cup.gameObject.SetActive(ready);
             if(!ready)return;
             string order=t.OrderKey;
@@ -152,6 +159,13 @@ namespace AnythingElse
                 cup.localScale=Vector3.one*(t.Size=="large"?1.28f:t.Size=="medium"?1.13f:1f);
             }
         }
+        public void PrepareCoffee()
+        {
+            if(!CanPrepare)return;
+            preparationOrder=encounter.Ticket.OrderKey;preparationStarted=Time.unscaledTime;
+            Preparing=true;CoffeeReady=false;Refresh();
+            encounter.GetComponent<CustomerVoiceBridge>()?.NotifyCoffeePreparation(false);
+        }
         public void ServeCoffee()
         {
             if(!CanServe || customer==null || grip==null)return;
@@ -160,6 +174,12 @@ namespace AnythingElse
         }
         void Update()
         {
+            if(Preparing && Time.unscaledTime-preparationStarted>=3f)
+            {
+                Preparing=false;CoffeeReady=true;Refresh();
+                if(CoffeeReady)encounter.GetComponent<CustomerVoiceBridge>()?.NotifyCoffeePreparation(true);
+            }
+            if(Input.GetKeyDown(KeyCode.B) && Cursor.lockState!=CursorLockMode.Locked && !GetComponent<CafeBootstrap>().VoiceSettingsOpen)PrepareCoffee();
             if(Input.GetKeyDown(KeyCode.E) && Cursor.lockState!=CursorLockMode.Locked && !GetComponent<CafeBootstrap>().VoiceSettingsOpen)ServeCoffee();
             if(!handingOver)return;
             float t=Mathf.Clamp01((Time.time-handoffStarted)/1.2f);
@@ -173,7 +193,7 @@ namespace AnythingElse
         }
         void ResetStation()
         {
-            handingOver=false;HandoffComplete=false;shownOrder="";
+            handingOver=false;Preparing=false;CoffeeReady=false;preparationOrder="";HandoffComplete=false;shownOrder="";
             if(armPivot!=null)armPivot.localRotation=Quaternion.identity;
             if(cup!=null){cup.SetParent(null,true);cup.position=pickup;cup.rotation=Quaternion.identity;cup.gameObject.SetActive(false);}
         }

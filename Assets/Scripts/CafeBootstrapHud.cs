@@ -84,6 +84,10 @@ namespace AnythingElse
             {if(HudButton(new Rect(490,590,300,42),"Return "+OrderTicket.Money(encounter.Ticket.RefundDueCents)+"   [R]",hudSage,true))payment.RefundPayment();}
             else if(payment!=null && payment.CanCollect)
             {if(HudButton(new Rect(490,590,300,42),"Collect "+OrderTicket.Money(encounter.Ticket.TotalCents)+"   [P]",hudSage,true))payment.CollectPayment();}
+            if(service!=null && service.CanPrepare)
+            {if(HudButton(new Rect(490,590,300,42),"Prepare coffee   [B]",hudSage,true))service.PrepareCoffee();}
+            else if(service!=null && service.Preparing)
+            {Card(new Rect(490,590,300,42),hudCream);GUI.Label(new Rect(505,596,270,30),"Preparing coffee…",HudText(15,true));}
             if(service!=null && service.CanServe)
             {if(HudButton(new Rect(490,590,300,42),"Hand over coffee   [E]",hudSage,true))service.ServeCoffee();}
             Card(new Rect(430,650,420,38),hudCream);
@@ -170,7 +174,7 @@ namespace AnythingElse
         void DrawEncounterMenu()
         {
             if(!showEncounterMenu)return;
-            Card(new Rect(1038,74,220,235),hudCream);
+            Card(new Rect(1038,74,220,272),hudCream);
             string result=Shift==null?"Encounter":Shift.Day.Served+" served · "+Shift.Day.Left+" left";
             GUI.Label(new Rect(1050,85,192,24),result,HudText(13,true));
             GUI.enabled=Shift==null || Shift.InPractice || (Shift.Running && Shift.CanTalk);
@@ -191,7 +195,14 @@ namespace AnythingElse
             GUI.enabled=LearningReview!=null && LearningReview.LastReview!=null;
             if(HudButton(new Rect(1050,229,196,30),"Reflect on last guest",hudCream)){showReflection=true;showEncounterMenu=false;}
             GUI.enabled=true;
-            if(HudButton(new Rect(1050,266,196,27),"Close",hudCream))showEncounterMenu=false;
+            GUI.enabled=!Application.isEditor;
+            if(HudButton(new Rect(1050,266,196,30),"Quit app",hudBlush))
+            {
+                GetComponent<CustomerVoiceBridge>()?.StopVoice();
+                Application.Quit();
+            }
+            GUI.enabled=true;
+            if(HudButton(new Rect(1050,303,196,27),"Close",hudCream))showEncounterMenu=false;
         }
         void DrawVoiceSettings(CustomerVoiceBridge voice)
         {

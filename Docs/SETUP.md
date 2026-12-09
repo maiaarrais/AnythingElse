@@ -237,3 +237,19 @@ The published persona rules now ask for reactions grounded in the encounter: urg
 Validation helpers must run separately: check-service.request checks offline handoff and reflection; check-conversation-fixes.request exercises Noor and Rae using synthetic barista text, the actual published ElevenLabs agent, real ticket tools/payment/handoff and departure; check-shift.request checks the offline shift lifecycle. Results are in Library/AnythingElse. The live helper uses ElevenLabs credits and does not validate human microphone recognition.
 
 December 8 shift regression: offline Unity check COMPLETE, covering refund hold, separate no-sale accounting, different automatic arrivals, two paid handoffs/departures, quota completion and return to practice with no active voice.
+
+
+## Presentation Mac app
+
+Anything Else > Build presentation app exports a release Apple silicon build to Builds/Presentation/Anything Else.app using the current Mac build target settings. Stop Play mode first. The folder contains build-result.txt and READ ME.txt with launch and rehearsal instructions. The December 8 build succeeded with zero errors/warnings and was launched on this Mac; live ElevenLabs customer audio was observed. Complete human spoken shift and app-specific room calibration remain rehearsal checks. Internet is required. This arm64 build is for Apple silicon Macs; Intel Macs and Windows need separate compatible builds.
+
+
+## Barista-led size question and app exit — December 8
+
+Customers no longer volunteer their size in response to a general greeting or order question. The preset profile size is omitted from the model prompt; the customer chooses an affordable size only after the barista asks or offers an explicit size for acceptance. The opening tool snapshot keeps size empty and outcome open; the customer answer updates the ticket in the same turn. The receipt can show the selected drink while size is still pending, and payment stays locked until all options are confirmed. Main prompt published with these instructions.
+
+Payment does not create a ready coffee. After payment, the barista decides when to press B/Prepare coffee. Preparation lasts three seconds with no cup displayed; only then does the cup appear and E/Hand over become available. Delays before preparation can be discussed naturally. A change or cancellation invalidates preparation and hides the cup; refunds and recollection must settle before preparing again. Preparation and ready state updates explicitly tell the agent that no handoff occurred. This is a simple preparation step, not a recipe minigame.
+
+The ellipsis menu now includes Quit app in standalone builds. It stops the voice connection and exits; the button is disabled in the Unity Editor. Command-Q also remains available on Mac.
+
+Final verification: payment/refund, preparation/service and daily-shift checks COMPLETE. Actual Main agent with synthetic barista text: Noor and Rae waited for a size question, then updated the real ticket and unlocked payment; payment alone displayed no cup; explicit preparation, handoff and departure passed. Distinct transcript segments are allowed; repeated size confirmations and duplicate transcript content are checked. Release Mac app rebuilt with zero warnings/errors and relaunched. Full human spoken app playthrough and in-game Quit click remain user checks; native automation could not reliably operate the fullscreen menu.

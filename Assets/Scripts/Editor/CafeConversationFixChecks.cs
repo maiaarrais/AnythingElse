@@ -32,9 +32,12 @@ namespace AnythingElse.Editor
             File.AppendAllText(Result,"BARISTA: "+line+"\n");session.SendUserMessage(line);phase=next;deadline=EditorApplication.timeSinceStartup+35;
         }
         static bool Quiet=>EditorApplication.timeSinceStartup-lastOutput>2 && voice.CustomerAudioLevel<.001f && !voice.InputPausedForCustomer;
-        static void OneReply(string label)
+        static void CheckReplies(string label)
         {
-            Check(replies.Count<=1,label+" produced at most one spoken response ("+replies.Count+")");
+            // Realtime can split a reply into different transcript segments. Check repeated content,
+            // not event count: an added sentence about a deadline is not a repeated order.
+            int sizes=0;foreach(var reply in replies)sizes+=Regex.Matches(reply,@"\b(small|medium|large)\b",RegexOptions.IgnoreCase).Count;
+            Check(sizes<=1,label+" has no repeated size confirmation ("+replies.Count+" transcript segments)");
             var seen=new HashSet<string>();foreach(var reply in replies)
             {var normalized=Regex.Replace(Regex.Replace(reply,@"\[[^\]]*\]",""),@"[^\p{L}\p{N}]","").ToLowerInvariant();Check(seen.Add(normalized),"No repeated transcript around the ticket tool");}
         }
@@ -50,9 +53,10 @@ namespace AnythingElse.Editor
                     File.WriteAllText(Result,"Live repetition and farewell checks — synthetic barista, real agent and scene\n");run=0;Begin();return;
                 }
                 if(!EditorApplication.isPlaying){phase=0;return;}
-                if(EditorApplication.timeSinceStartup>deadline)throw new Exception("Timed out in phase "+phase+": "+voice.TicketToolStatus);
+                if(EditorApplication.timeSinceStartup>deadline)throw new Exception("Timed out in phase "+phase+": "+voice.TicketToolStatus+" / "+boot.encounter.Status+" / "+voice.MicrophoneDiagnostic);
                 if(phase==1)
                 {
+                    if(!voice.SessionActive)throw new Exception("Connection did not start: "+boot.encounter.Status+" / "+voice.MicrophoneDiagnostic);
                     session=(Conversation)typeof(CustomerVoiceBridge).GetField("conversation",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(voice);
                     if(session==null)return;int thisRun=run;
                     session.AudioReceived+=a=>{if(thisRun==run)lastOutput=EditorApplication.timeSinceStartup;};
@@ -62,20 +66,29 @@ namespace AnythingElse.Editor
                 var ticket=boot.encounter.Ticket;
                 if(phase==2 && replies.Count>0 && Quiet)
                 {
-                    OneReply(boot.SelectedCustomer.Name+" order turn");
+                    CheckReplies(boot.SelectedCustomer.Name+" order turn");
+                    if(questions==0)
+                    {
+                        Check(ticket.Size=="" && !ticket.CanPay,"Size remains blank and payment locked before the barista asks");
+                        Check(replies.TrueForAll(reply=>!Regex.IsMatch(reply,@"\b(small|medium|large|petit|petite|moyen|moyenne|grand|grande)\b",RegexOptions.IgnoreCase)),"Customer does not volunteer a size in the opening order");
+                        Check(ticket.Drink!="" && voice.TicketUpdates>0,"Opening drink reaches Unity through the real tool without a size");
+                    }
                     if(!ticket.HasConfirmedOrder)
                     {
                         if(questions++>=1)throw new Exception("Order did not become complete after clarification");
                         var missing=new List<string>();if(ticket.Drink=="")missing.Add("which menu drink");if(ticket.Size=="")missing.Add("what size");if(ticket.Temperature=="")missing.Add("hot or iced where available");if(ticket.Milk=="")missing.Add("regular, nonfat or no milk where available");
                         Send("Could you confirm "+string.Join(", ",missing)+"?",2);return;
                     }
-                    Check(ticket.CanPay && voice.TicketUpdates>0,"Actual agent tool populated all choices and unlocked payment");
+                    Check(!boot.GetComponent<CafeServiceStation>().Cup.gameObject.activeSelf,"No ready coffee appears while ordering");
+                    Check(ticket.CanPay && voice.TicketUpdates>1,"Actual agent tool populated all choices and unlocked payment");
                     boot.GetComponent<CafePayment>().CollectPayment();phase=3;deadline=EditorApplication.timeSinceStartup+25;return;
                 }
                 if(phase==3 && !boot.GetComponent<CafePayment>().Busy && Quiet)
                 {
-                    Check(ticket.Paid,"Payment completed before service");boot.GetComponent<CafeServiceStation>().ServeCoffee();phase=4;return;
+                    Check(ticket.Paid && !boot.GetComponent<CafeServiceStation>().Cup.gameObject.activeSelf,"Payment alone does not create a ready coffee");boot.GetComponent<CafeServiceStation>().PrepareCoffee();phase=6;return;
                 }
+                if(phase==6 && boot.GetComponent<CafeServiceStation>().CoffeeReady)
+                {boot.GetComponent<CafeServiceStation>().ServeCoffee();phase=4;return;}
                 if(phase==4 && boot.GetComponent<CafeServiceStation>().HandoffComplete)
                 {Send("Here is your coffee. Have a good day!",5);return;}
                 if(phase==5)
@@ -83,7 +96,7 @@ namespace AnythingElse.Editor
                     var customer=UnityEngine.Object.FindAnyObjectByType<CafeCustomerPresence>();
                     if(customer.Leaving && !leavingChecked){Check(!voice.SessionActive,"Voice closes when the customer starts walking away");leavingChecked=true;}
                     if(!customer.Departed)return;
-                    OneReply(boot.SelectedCustomer.Name+" farewell");
+                    CheckReplies(boot.SelectedCustomer.Name+" farewell");
                     Check(ticket.Served && boot.LearningReview.LastReview!=null && boot.LearningReview.LastReview.Name==boot.SelectedCustomer.Name,"Handoff, departure and matching reflection completed");
                     File.AppendAllText(Result,"PROFILE COMPLETE: "+boot.SelectedCustomer.Name+"\n");
                     if(++run<Profiles.Length){Begin();return;}

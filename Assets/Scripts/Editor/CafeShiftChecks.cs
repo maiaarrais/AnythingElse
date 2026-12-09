@@ -34,6 +34,8 @@ namespace AnythingElse.Editor
                     deadline=EditorApplication.timeSinceStartup+80;phase=1;return;
                 }
                 if(!EditorApplication.isPlaying){phase=0;return;}
+                var service=boot.GetComponent<CafeServiceStation>();
+                if(service.CanServe)service.ServeCoffee();
                 if(EditorApplication.timeSinceStartup>deadline)throw new Exception("Timed out at phase "+phase+": "+shift.Day.Phase+" / "+boot.encounter.Status);
                 if(phase==1 && !customer.Arriving)
                 {
@@ -77,7 +79,7 @@ namespace AnythingElse.Editor
         static void Serve(string drink,string size)
         {
             boot.encounter.ConfirmCustomerChoice(new TicketUpdate{temperature="hot",milk="regular",drink=drink,size=size,outcome="accepted",evidence="A "+size+" "+drink+", please."});
-            Check(boot.encounter.Ticket.TryPay(out _),"Visitor payment accepted");boot.GetComponent<CafeServiceStation>().ServeCoffee();
+            Check(boot.encounter.Ticket.TryPay(out _),"Visitor payment accepted");boot.GetComponent<CafeServiceStation>().PrepareCoffee();
         }
         static void Restore(){shift.dailyGoal=5;shift.minArrivalDelay=5;shift.maxArrivalDelay=15;shift.AutoConnectVoice=true;}
     }

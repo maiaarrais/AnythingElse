@@ -121,5 +121,25 @@
     "live": "Noor and Rae both COMPLETE with synthetic barista text through actual Main agent and client tool. Each gave one order response and one farewell; payment, handoff, matching reflection and voice-close-at-departure all passed.",
     "limits": "Two sampled model conversations cannot guarantee absence of every future repetition. Synthetic barista text does not validate spoken recognition. Level gate cannot isolate intended speaker from equally loud surrounding speech.",
     "shift": "Offline shift COMPLETE: arrival, refund hold, cancellation accounting, different next profiles, two paid handoffs/departures, quota completion, no remaining voice and clean return to practice."
+  },
+  "presentation_app": {
+    "date": "2026-12-08",
+    "path": "Builds/Presentation/Anything Else.app",
+    "build": "Latest rebuild succeeded; zero errors, zero warnings; release arm64. Includes manual preparation, barista-led size prompt and Quit option.",
+    "contents": "Current CafeEncounter scene and scripts, native microphone plugin and microphone usage description included. Build helper and local READ ME supplied.",
+    "launch": "App launched on Apple M1 Pro. Standalone UI and customer speaking/connected state observed; Player.log confirms agent audio resampling with no reported exception in inspected log.",
+    "remaining": "Complete human spoken shift, calibration and recognition in the exported app, plus venue network/projector rehearsal, remain unverified."
+  },
+  "barista_order_flow": {
+    "date": "2026-12-08",
+    "prompt": "Main published with prioritized barista-led size question and preset preferred_size removed from the prompt. Opening tool snapshot stays size empty/open; the asked size answer updates the ticket in that turn. SDK profile metadata remains compatible.",
+    "preparation": "No ready cup for ordering, payment alone or active preparation. Barista presses B/Prepare coffee to begin a three-second preparation; ready cup then appears and E/Hand over unlocks. Pending changes/cancellation invalidate preparation.",
+    "scene": "Service integration COMPLETE: no unpaid/paid-unprepared cup, no handoff before preparation, milk amendment cancels active preparation, refund/recollection, preparation completion, cup options, handoff/departure and reset.",
+    "quit": "Standalone menu includes Quit app, which stops voice then calls Application.Quit; disabled in Editor. Native UI automation failed to operate the fullscreen options menu reliably (noWindowsAvailable), so the in-game Quit click is not verified.",
+    "core": "191 core checks passed.",
+    "live": "Final real Main-agent run COMPLETE for Noor and Rae with synthetic barista text. Both open with drink/temperature/milk and no size, real tools keep size blank/payment locked, explicit size question causes actual size/tool update and payment unlock. Payment creates no ready cup; explicit preparation, handoff/departure/reflection passed. Rae opening has two distinct transcript segments (order and deadline), with no repeated size confirmation or exact transcript.",
+    "payment_shift": "Updated offline payment/refund and daily-shift checks COMPLETE, including paid-awaiting-preparation and full shift lifecycle with preparation before service.",
+    "build": "Presentation app rebuilt successfully: zero errors, zero warnings, release arm64, current preparation and Quit menu included. Standalone relaunched and scene inspected.",
+    "remaining": "Full human spoken app playthrough, delay explanation/refusal variants, and in-game Quit button click need user playtest. Synthetic text checks do not validate microphone recognition. Prompt remains probabilistic."
   }
 }

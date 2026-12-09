@@ -145,3 +145,14 @@ Audio includes a local five-second quiet-room calibration (90th percentile level
 191 core checks, six native encoder checks and offline service integration passed. Live tests validate the agent/tool path, not microphone recognition. Saved tool setup examples were brought up to date with all six fields and the full menu.
 
 December 8 shift regression: offline Unity check COMPLETE, covering refund hold, separate no-sale accounting, different automatic arrivals, two paid handoffs/departures, quota completion and return to practice with no active voice.
+
+
+## Barista-led size question and app exit — December 8
+
+Customers no longer volunteer their size in response to a general greeting or order question. The preset profile size is omitted from the model prompt; the customer chooses an affordable size only after the barista asks or offers an explicit size for acceptance. The opening tool snapshot keeps size empty and outcome open; the customer answer updates the ticket in the same turn. The receipt can show the selected drink while size is still pending, and payment stays locked until all options are confirmed. Main prompt published with these instructions.
+
+Payment does not create a ready coffee. After payment, the barista decides when to press B/Prepare coffee. Preparation lasts three seconds with no cup displayed; only then does the cup appear and E/Hand over become available. Delays before preparation can be discussed naturally. A change or cancellation invalidates preparation and hides the cup; refunds and recollection must settle before preparing again. Preparation and ready state updates explicitly tell the agent that no handoff occurred. This is a simple preparation step, not a recipe minigame.
+
+The ellipsis menu now includes Quit app in standalone builds. It stops the voice connection and exits; the button is disabled in the Unity Editor. Command-Q also remains available on Mac.
+
+Final verification: payment/refund, preparation/service and daily-shift checks COMPLETE. Actual Main agent with synthetic barista text: Noor and Rae waited for a size question, then updated the real ticket and unlocked payment; payment alone displayed no cup; explicit preparation, handoff and departure passed. Distinct transcript segments are allowed; repeated size confirmations and duplicate transcript content are checked. Release Mac app rebuilt with zero warnings/errors and relaunched. Full human spoken app playthrough and in-game Quit click remain user checks; native automation could not reliably operate the fullscreen menu.

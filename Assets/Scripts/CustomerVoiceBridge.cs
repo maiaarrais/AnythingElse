@@ -308,6 +308,13 @@ namespace AnythingElse
                 ? "Game state: the barista has returned your previous " + OrderTicket.Money(cents) + " cash payment. You have been refunded. If you changed your order, the new order still needs its own payment. If you chose to leave, you can now leave without a purchase."
                 : "Game state: you have paid exactly " + OrderTicket.Money(cents) + " in cash for the " + paidDescription + ". The barista has collected it. Current ticket and payment state: " + Encounter.Ticket.Display + ". If this order changed, its refund must be returned. You have not received the coffee yet. This is a world-state update, not a spoken barista message.");
         }
+        public void NotifyCoffeePreparation(bool ready)
+        {
+            if(conversation==null)return;
+            conversation.SendContextualUpdate(ready
+                ? "Game state: your paid coffee is now prepared and on the pickup mat. It has NOT been handed to you. Wait for actual handoff before thanking the barista for receiving it or leaving. This state update is not a spoken barista turn and needs no spoken reply."
+                : "Game state: the barista has started preparing your paid coffee. It is not ready and has not been handed to you. React to spoken explanations in character, but do not invent elapsed waiting time. This state update is not a spoken barista turn and needs no spoken reply.");
+        }
         public void NotifyCoffeeServed()
         {
             if (conversation == null) return;
@@ -330,6 +337,7 @@ namespace AnythingElse
         public const string Availability = "Voice setup required";
         public void StartVoice(string agentId,bool resetEncounter=true) { Encounter.Status = Availability; }
         public void StopVoice() { }
+        public void NotifyCoffeePreparation(bool ready) { }
         public void NotifyCoffeeServed() { }
         public void NotifyPayment(bool refunded, int cents, string paidDescription) { }
 #endif

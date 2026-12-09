@@ -46,7 +46,7 @@ namespace AnythingElse.Editor
                     case 0:
                         Check(payment.DrawerOpen>.9f,"Drawer opens during collection");Render("Library/AnythingElse/payment-drawer.png");Later(1,1.15);break;
                     case 1:
-                        Check(!payment.Busy && payment.DrawerOpen==0 && ticket.PaidCents==450 && service.CanServe,"Drawer closes and paid order becomes servable");
+                        Check(!payment.Busy && payment.DrawerOpen==0 && ticket.PaidCents==450 && service.CanPrepare && !service.CanServe && !service.Cup.gameObject.activeSelf,"Drawer closes and paid order awaits preparation");
                         Confirm("drip");Check(ticket.RefundDueCents==450 && !service.CanServe && !payment.CanCollect,"Changing paid drink requires refund before recollection");
                         payment.RefundPayment();Later(2,.55);break;
                     case 2:

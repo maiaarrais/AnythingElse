@@ -17,7 +17,7 @@
     {
       "id": "size",
       "type": "string",
-      "description": "Current customer-chosen size; empty while unknown.",
+      "description": "Current customer-chosen size, only after the barista explicitly asks the size or offers a size that the customer accepts. Keep empty before that question, even if the private preferred_size is known.",
       "dynamic_variable": "",
       "constant_value": "",
       "required": true,
